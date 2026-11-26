@@ -1,0 +1,128 @@
+/* LelangPro — core SPA: API (gas-pro-api) + SWR/dedup (gas-scale-turbo) */
+'use strict';
+const GAS_URL = (window.APP_CONFIG || {}).GAS_URL;
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const S = { boot: null, sesi: null, filter: { wil: '', status: '', max: '', q: '' }, pilih: [], dash: null, tab: 'ringkas' };
+
+// ---------- util ----------
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rp = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+const num = n => (Number(n) || 0).toLocaleString('id-ID');
+const tgl = (v, jam) => { if (!v) return '-'; const d = new Date(v); if (isNaN(d)) return esc(v); return d.toLocaleString('id-ID', jam ? { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: 'short', year: 'numeric' }); };
+const thumb = (id, w) => id ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 700) : '';
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* abaikan */ } } };
+const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* abaikan */ } }, del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* abaikan */ } } };
+
+function badgeVerif(s) { const m = { 'Terverifikasi': 'b-ok', 'Baru': 'b-wait', 'Perlu Perbaikan': 'b-wait', 'Tidak Memenuhi Syarat': 'b-bad' }; return `<span class="badge ${m[s] || 'b-info'}">${esc(s === 'Baru' ? 'Baru (Perlu Review)' : s)}</span>`; }
+function badgeTetap(s) { const m = { 'Pemenang': 'b-info', 'Cadangan': 'b-info', 'Menunggu': 'b-wait', 'Gugur': 'b-bad' }; return `<span class="badge ${m[s] || 'b-info'}">${esc(s)}</span>`; }
+function badgeLot(s) { const m = { 'Tersedia': 'b-ok', 'Proses Penetapan': 'b-wait', 'Terlelang': 'b-info' }; return `<span class="badge ${m[s] || 'b-info'}" style="background:rgba(255,255,255,.9)">${esc(s)}</span>`; }
+
+function toast(msg, tipe) {
+  const el = document.createElement('div'); el.className = 'tst ' + (tipe || ''); el.textContent = msg;
+  $('#toast').appendChild(el); setTimeout(() => el.remove(), tipe === 'e' ? 6000 : 3500);
+}
+function modal(html, wide) {
+  $('#modalRoot').innerHTML = `<div class="ovl" onmousedown="if(event.target===this)tutupModal()"><div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  document.body.style.overflow = 'hidden';
+}
+function tutupModal() { $('#modalRoot').innerHTML = ''; document.body.style.overflow = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupModal(); });
+async function salin(teks) {
+  try { await navigator.clipboard.writeText(teks); toast('Tersalin: ' + teks, 'o'); }
+  catch (e) { const t = document.createElement('textarea'); t.value = teks; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Tersalin', 'o'); } catch (x) { toast('Salin manual: ' + teks); } t.remove(); }
+}
+function toggleTema() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; ls.set('lp_tema', t); }
+function btnBusy(b, on, teks) { if (!b) return; if (on) { b.dataset.t = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span> ' + (teks || 'Memproses…'); } else { b.disabled = false; if (b.dataset.t) b.innerHTML = b.dataset.t; } }
+
+// ---------- API (POST text/plain agar bebas preflight CORS) ----------
+const _inflight = {}; let _epoch = 0;
+async function apiRaw(action, data, extra) {
+  if (!GAS_URL || GAS_URL.indexOf('GANTI_') === 0) throw new Error('GAS_URL belum diisi di js/config.js');
+  const body = Object.assign({ action: action, data: data || {} }, extra || {});
+  if (S.sesi && !(extra && extra.noSession)) body.session = S.sesi.session;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+    const j = await r.json();
+    if (j.code === 'SESI') { keluar(true); throw new Error(j.message); }
+    return j;
+  } catch (e) { throw new Error(e.name === 'AbortError' ? 'Server terlalu lama merespons. Coba lagi.' : (e.message || 'Koneksi gagal')); }
+  finally { clearTimeout(to); }
+}
+// read (boot/daftar/dasbor/log...) memakai dedup in-flight; write menaikkan epoch
+function api(action, data, opts) {
+  const baca = /^(boot|dasbor|daftar|log|status)/i.test(action);
+  if (!baca) { _epoch++; return apiRaw(action, data, opts); }
+  const k = _epoch + '|' + action + '|' + JSON.stringify(data || {});
+  if (_inflight[k]) return _inflight[k];
+  const p = apiRaw(action, data, opts); _inflight[k] = p;
+  p.then(() => delete _inflight[k], () => delete _inflight[k]);
+  return p;
+}
+
+// ---------- Data publik: stale-while-revalidate ----------
+async function muatBoot(paksa) {
+  const cache = ls.get('lp_boot');
+  if (cache && !S.boot) { try { S.boot = JSON.parse(cache); } catch (e) { /* abaikan */ } }
+  const tua = !S.boot || Date.now() - (S.boot._t || 0) > 60000;
+  if (!tua && !paksa) return;
+  try {
+    const j = await api('boot');
+    if (j.success) {
+      const baru = j.data; baru._t = Date.now();
+      const beda = !S.boot || JSON.stringify(Object.assign({}, S.boot, { _t: 0, waktuServer: 0 })) !== JSON.stringify(Object.assign({}, baru, { _t: 0, waktuServer: 0 }));
+      S.boot = baru; ls.set('lp_boot', JSON.stringify(baru));
+      if (beda) { isiChrome(); if (S.route === '/' || S.route === '/daftar') render(); }
+    }
+  } catch (e) { if (!S.boot) toast(e.message, 'e'); }
+}
+
+function isiChrome() {
+  const b = S.boot; if (!b) return;
+  const p = b.pengaturan || {}, k = b.kontak || {};
+  $('#brandName').innerHTML = esc(p.nama_app || 'LelangPro') + '<small>' + esc((p.nama_lembaga || 'PUSPAHIANG').toUpperCase().replace('TIM PELAKSANA LELANG ', '')) + '</small>';
+  $('#tbAlamat').textContent = k.alamat ? 'Sekretariat: ' + k.alamat.split(',').slice(0, 2).join(',') : '';
+  $('#tbGel').textContent = b.gelombang ? '● Gelombang lelang dibuka' : '● Pendaftaran ditutup';
+  document.title = (p.nama_app || 'LelangPro') + ' — ' + (p.nama_lembaga || '');
+  $('#footer').innerHTML = `<div class="wrap grid g3"><div><h4>${esc(p.nama_app || 'LelangPro')} — ${esc(p.nama_lembaga || '')}</h4><p class="sm">Portal resmi lelang komoditas kebun manggis rakyat.</p>${k.no_wa_admin ? `<a class="btn btn-p sm" target="_blank" rel="noopener" href="https://wa.me/${esc(k.no_wa_admin)}">WhatsApp Sekretariat</a>` : ''}</div>
+  <div><h4>Navigasi Cepat</h4><a onclick="go('/')">Beranda</a><a onclick="go('/daftar')">Daftar Lelang</a><a onclick="go('/status')">Cek Status</a><a onclick="go('/panitia')">Portal Panitia</a></div>
+  <div><h4>Sekretariat & Jam Layanan</h4><p class="sm">${esc(k.alamat || '')}<br>${esc(k.jam_layanan || '')}<br>${esc(k.email || '')}</p></div></div>
+  <div class="wrap sm" style="margin-top:14px;opacity:.7">© ${new Date().getFullYear()} ${esc(p.nama_lembaga || '')}. Sistem Informasi Terpadu Hortikultura.</div>`;
+}
+
+// ---------- Router (hash) ----------
+function go(path, anchor) {
+  document.getElementById('menu').classList.remove('open');
+  if (S.route === path && anchor) { const el = document.getElementById(anchor); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
+  S._anchor = anchor || null;
+  if (location.hash !== '#' + path) location.hash = '#' + path; else rute();
+}
+function rute() {
+  const p = (location.hash || '#/').slice(1) || '/';
+  S.route = ['/', '/daftar', '/status', '/panitia'].indexOf(p) >= 0 ? p : '/';
+  $$('.menu a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === S.route));
+  render();
+  if (S._anchor) { const el = document.getElementById(S._anchor); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 30); S._anchor = null; } else window.scrollTo(0, 0);
+}
+function render() {
+  const v = $('#view');
+  if (S.route !== '/panitia') stopPoll();
+  if (!S.boot && S.route !== '/panitia') { v.innerHTML = '<div class="wrap" style="padding:40px 1rem"><div class="skel" style="height:320px"></div><div class="grid g3" style="margin-top:16px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>'; return; }
+  ({ '/': renderBeranda, '/daftar': renderDaftar, '/status': renderStatus, '/panitia': renderPanitia })[S.route]();
+  $('#footer').classList.toggle('hide', S.route === '/panitia' && !!S.sesi);
+}
+
+function keluar(auto) {
+  S.sesi = null; ss.del('lp_sesi'); stopPoll();
+  if (auto) toast('Sesi berakhir, silakan masuk kembali.', 'e');
+  if (S.route === '/panitia') render();
+}
+
+window.addEventListener('hashchange', rute);
+window.addEventListener('DOMContentLoaded', () => {
+  try { S.sesi = JSON.parse(ss.get('lp_sesi') || 'null'); if (S.sesi && S.sesi.exp < Date.now()) S.sesi = null; } catch (e) { S.sesi = null; }
+  const c = ls.get('lp_boot'); if (c) { try { S.boot = JSON.parse(c); isiChrome(); } catch (e) { /* abaikan */ } }
+  rute();            // render instan dari cache lokal
+  muatBoot(true);    // revalidasi di latar belakang
+});

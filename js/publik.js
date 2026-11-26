@@ -1,0 +1,182 @@
+/* LelangPro — halaman publik */
+'use strict';
+
+function lotFiltered() {
+  const f = S.filter, q = f.q.toLowerCase();
+  return (S.boot.katalog || []).filter(l =>
+    (!f.wil || String(l.lokasi_blok).split('·')[0].trim() === f.wil) && (!f.status || l.status_lot === f.status) &&
+    (!f.max || Number(l.nilai_limit) <= Number(f.max)) &&
+    (!q || [l.kode_lot, l.nama_kebun, l.lokasi_blok].join(' ').toLowerCase().indexOf(q) >= 0));
+}
+
+function kartuLot(l) {
+  const img = thumb(l.gambar_id, 700), siap = l.status_lot === 'Tersedia', pilih = S.pilih.indexOf(l.kode_lot) >= 0;
+  return `<article class="card lot"><div class="media">${img ? `<img loading="lazy" decoding="async" src="${img}" alt="${esc(l.nama_kebun)}" onerror="this.remove()">` : ''}
+    <span class="chip">${badgeLot(l.status_lot)}</span><span class="cnt">${num(l.jumlah_pohon)} Pohon</span><span class="code">${esc(l.kode_lot)}</span></div>
+    <div class="body"><div class="loc">${esc(l.lokasi_blok)}</div><h3>${esc(l.nama_kebun)}</h3>
+    <div class="spec"><div>Luas<b>${num(l.luas_area)} Ha</b></div><div>Pohon<b>${num(l.jumlah_pohon)}</b></div><div>Est. Panen<b>${num(l.estimasi_panen_kg)} Kg</b></div></div>
+    <div class="foot"><div><div class="sm mut">NILAI LIMIT</div><div class="money">${rp(l.nilai_limit)}</div></div></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g sm" style="flex:1" onclick="detailLot('${esc(l.kode_lot)}')">Detail & Simulasi</button>
+    ${siap ? `<button class="btn btn-p sm" style="flex:1" onclick="pilihLot('${esc(l.kode_lot)}')">${pilih ? '✓ Terpilih' : 'Ajukan Minat'}</button>` : `<button class="btn btn-g sm" disabled style="flex:1">${esc(l.status_lot)}</button>`}</div></div></article>`;
+}
+
+function isiKatalog() {
+  const arr = lotFiltered();
+  $('#katalogGrid').innerHTML = arr.length ? arr.map(kartuLot).join('') : '<div class="card pad mut" style="grid-column:1/-1;text-align:center">Tidak ada lot yang sesuai filter.</div>';
+  $('#katalogN').textContent = arr.length + ' lot ditemukan';
+}
+function setFilter(k, v) { S.filter[k] = v; isiKatalog(); }
+function pilihLot(kode) {
+  const i = S.pilih.indexOf(kode); if (i >= 0) S.pilih.splice(i, 1); else S.pilih.push(kode);
+  if (S.pilih.length) { toast(S.pilih.length + ' lot dipilih. Lanjut ke formulir…', 'o'); setTimeout(() => go('/daftar'), 400); } else isiKatalog();
+}
+
+function renderBeranda() {
+  const b = S.boot, h = b.hero || {}, st = b.statistik || {}, p = b.pengaturan || {}, pr = b.profil || {};
+  const wil = b.wilayah || [], lots = b.katalog || [];
+  $('#view').innerHTML = `
+  <section class="hero"><div class="wrap">
+    <span class="tag">📣 ${esc(p.musim || 'Musim Panen')} · ${esc(p.sk_panitia || '')}</span>
+    <h1>${esc(h.judul || 'Portal Resmi Lelang Kebun Manggis')}</h1><p>${esc(h.subjudul || '')}</p>
+    <div class="acts"><button class="btn btn-p" onclick="go('/','katalog')">${esc(h.cta_label || 'Lihat Katalog Lot')}</button><button class="btn btn-g" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)" onclick="go('/status')">Cek Status Peserta</button></div>
+  </div></section>
+  <div class="wrap"><div class="search">
+    <div class="field"><label>Wilayah Blok</label><select onchange="setFilter('wil',this.value)"><option value="">Semua Blok Kebun</option>${wil.map(w => `<option>${esc(w.desa)}</option>`).join('')}</select></div>
+    <div class="field"><label>Status Lot</label><select onchange="setFilter('status',this.value)"><option value="">Semua Status</option><option>Tersedia</option><option>Proses Penetapan</option><option>Terlelang</option></select></div>
+    <div class="field"><label>Maks. Nilai Limit</label><select onchange="setFilter('max',this.value)"><option value="">Semua Nilai Limit</option><option value="25000000">≤ Rp 25 juta</option><option value="35000000">≤ Rp 35 juta</option><option value="50000000">≤ Rp 50 juta</option></select></div>
+    <div class="field"><label>Kata Kunci</label><input type="search" placeholder="Cari kode kebun, blok…" oninput="setFilter('q',this.value)"></div>
+    <button class="btn btn-p" onclick="go('/','katalog')">Cari Lot Kebun</button></div></div>
+
+  <section class="sec" id="wilayah"><div class="wrap"><div class="sec-h"><div><div class="eyebrow">Distribusi Wilayah Agrikultur</div><h2>Blok Wilayah Kebun Unggulan</h2></div></div>
+    <div class="grid g6">${wil.slice(0, 6).map(w => `<div class="wil" onclick="S.filter.wil='${esc(w.desa)}';go('/','katalog');setTimeout(()=>{isiKatalog()},50)"><b>${esc(w.desa)}</b><span>${num(w.pohon)} pohon · ${w.lot} lot tersedia</span></div>`).join('')}</div></div></section>
+
+  <section class="sec" id="katalog" style="padding-top:0"><div class="wrap"><div class="split"><div>
+    <div class="sec-h"><div><div class="eyebrow">Katalog terbuka</div><h2>Daftar Lot Kebun Siap Lelang</h2></div><span class="mut sm" id="katalogN"></span></div>
+    <div class="grid g2" id="katalogGrid"></div></div>
+    <aside class="card pad" style="align-self:start"><div class="eyebrow">Standar mutu publik</div><h3 style="margin:4px 0 12px">Mengapa Memilih ${esc(p.nama_app || 'LelangPro')}?</h3>
+      ${[['💲', 'Nilai Limit Transparan', 'Penetapan harga limit dasar dihitung objektif dari data hasil panen.'], ['📝', 'Tanpa Wajib Berkas di Awal', 'Pendaftaran awal tidak perlu unggah dokumen maupun bukti setor jaminan.'], ['📐', 'Spesifikasi & Riwayat Terukur', 'Luas, jumlah pohon produktif, dan estimasi tonase tercantum jelas.'], ['🔔', 'Notifikasi WA & Email', 'Token dan status verifikasi dikirim otomatis ke kontak Anda.']]
+        .map(x => `<div style="display:flex;gap:10px;margin-bottom:14px"><div style="font-size:20px">${x[0]}</div><div><b>${x[1]}</b><div class="sm mut">${x[2]}</div></div></div>`).join('')}</aside></div></div></section>
+
+  <section class="sec" style="padding-top:0"><div class="wrap"><div class="calc"><div class="eyebrow" style="color:#7dd3fc">Kalkulator potensi panen</div><h2 style="font-size:26px;margin:4px 0 4px">Simulasi Margin & Estimasi Nilai Panen</h2><p class="sm" style="color:#94A3B8;margin:0 0 14px">Isi estimasi tonase, harga jual per Kg, dan nilai limit untuk melihat proyeksi margin.</p>
+    <div class="grid g3"><div><label class="lbl">Estimasi Panen (Kg)</label><input id="cKg" type="number" inputmode="numeric" value="4200" oninput="hitungKalkulator()"></div><div><label class="lbl">Harga Jual per Kg (Rp)</label><input id="cHarga" type="number" inputmode="numeric" value="${Number(p.harga_acuan_kg) || 15000}" oninput="hitungKalkulator()"></div><div><label class="lbl">Nilai Limit Lot (Rp)</label><input id="cLimit" type="number" inputmode="numeric" value="32500000" oninput="hitungKalkulator()"></div></div>
+    <div class="res" id="cHasil"></div></div></div></section>
+
+  <section class="sec" id="tahapan"><div class="wrap"><div class="sec-h"><div><div class="eyebrow">Transparansi prosedur</div><h2>Lini Masa Tahapan Lelang Resmi</h2></div></div>
+    <div class="steps">${(b.jadwal || []).map((j, i) => `<div class="step ${new Date() >= new Date(j.tanggal_mulai) && new Date() <= new Date(j.tanggal_selesai + 'T23:59:59') ? 'on' : ''}"><div class="no">${i + 1}</div><b>${esc(j.tahapan)}</b><div class="sm mut">${tgl(j.tanggal_mulai)} – ${tgl(j.tanggal_selesai)}</div><div class="sm mut">${esc(j.lokasi_keterangan)}</div></div>`).join('')}</div></div></section>
+
+  <section class="sec" style="padding-top:0"><div class="wrap grid g3">
+    <div class="card pad"><div class="eyebrow">Landasan hukum & otoritas</div><h3 style="margin:4px 0 8px">${esc(pr.judul || 'Tim Pelaksana Lelang')}</h3><p class="sm mut">${esc(pr.isi || '')}</p>${String(pr.dasar_hukum || '').split('|').filter(Boolean).map(x => `<div class="sm">✔ ${esc(x)}</div>`).join('')}</div>
+    <div class="card pad" style="background:#0F294A;color:#fff"><div class="eyebrow" style="color:#7dd3fc">Transparansi data terbuka</div><h3 style="color:#fff;margin:4px 0 12px">Capaian Agribisnis Terkini</h3><div class="grid g4" style="grid-template-columns:1fr 1fr">${[[st.lotAktif, 'Lot kebun aktif'], [st.pohon, 'Pohon produktif'], [Math.round((st.panenKg || 0) / 1000), 'Ton estimasi panen'], [st.peserta, 'Calon peserta']].map(x => `<div style="background:rgba(255,255,255,.08);border-radius:10px;padding:10px"><div style="font-size:24px;font-weight:800;color:#FACC15" class="tnum">${num(x[0])}</div><div class="sm" style="color:#cbd5e1">${x[1]}</div></div>`).join('')}</div></div>
+    <div class="card pad"><div class="eyebrow">Tata tertib</div><h3 style="margin:4px 0 8px">Ketentuan Peserta</h3>${(b.tataTertib || []).slice(0, 4).map(t => `<div style="margin-bottom:8px"><b class="sm">${esc(t.judul_poin)}</b><div class="sm mut">${esc(t.isi_aturan)}</div></div>`).join('')}</div></div></section>
+
+  <section class="sec" id="berita" style="padding-top:0"><div class="wrap split"><div><div class="sec-h"><div><div class="eyebrow">Publikasi terkini</div><h2>Berita Acara & Pengumuman</h2></div></div>
+    <div class="grid g2">${(b.berita || []).map(n => `<article class="card pad"><div class="sm mut">${tgl(n.tanggal)}</div><h3 style="font-size:16px;margin:4px 0 6px">${esc(n.judul)}</h3><p class="sm mut" style="margin:0">${esc(n.ringkasan)}</p></article>`).join('') || '<div class="mut">Belum ada pengumuman.</div>'}</div></div>
+    <aside class="card pad" style="align-self:start"><div class="eyebrow">Layanan mandiri</div><h3 style="margin:4px 0 8px">Lacak Status Pendaftaran Lelang</h3><div class="field"><input id="qMini" placeholder="LLG-2026-08492 atau email" onkeydown="if(event.key==='Enter')cekMini()"></div><button class="btn btn-s" style="margin-top:8px;width:100%" onclick="cekMini()">Cek Status</button></aside></div></section>`;
+  isiKatalog(); hitungKalkulator();
+}
+function cekMini() { S.qStatus = $('#qMini').value; go('/status'); }
+
+function hitungKalkulator() {
+  const kg = +$('#cKg').value || 0, h = +$('#cHarga').value || 0, lim = +$('#cLimit').value || 0, kotor = kg * h, margin = kotor - lim, pct = lim ? margin / lim * 100 : 0;
+  $('#cHasil').innerHTML = `<div class="grid g3"><div><div class="lbl">Pendapatan kotor</div><div class="big tnum">${rp(kotor)}</div></div><div><div class="lbl">Nilai limit</div><div class="big tnum" style="color:#fff">${rp(lim)}</div></div><div><div class="lbl">Potensi margin</div><div class="big tnum" style="color:${margin >= 0 ? '#4ADE80' : '#F87171'}">${rp(margin)} <span style="font-size:13px">(${pct.toFixed(1)}%)</span></div></div></div><div class="sm" style="color:#94a3b8;margin-top:8px">*Belum memperhitungkan biaya operasional pemanenan dan transportasi.</div>`;
+}
+
+function detailLot(kode) {
+  const l = S.boot.katalog.find(x => x.kode_lot === kode); if (!l) return;
+  const harga = Number(S.boot.pengaturan.harga_acuan_kg) || 15000;
+  modal(`<div class="mh"><div><div class="eyebrow">${esc(l.kode_lot)} · ${esc(l.lokasi_blok)}</div><h3>${esc(l.nama_kebun)}</h3></div><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div>
+  <p class="mut">${esc(l.deskripsi)}</p><div class="spec"><div>Luas<b>${num(l.luas_area)} Ha</b></div><div>Pohon Produktif<b>${num(l.jumlah_pohon)}</b></div><div>Est. Panen<b>${num(l.estimasi_panen_kg)} Kg</b></div></div>
+  <div class="sm mut">Masa kelola: ${esc(l.masa_kelola)}</div><div class="money" style="margin:6px 0 12px">${rp(l.nilai_limit)} <span class="sm mut">nilai limit</span></div>
+  <div class="card pad"><b>Simulasi margin</b><div class="field" style="margin:8px 0"><label>Harga jual per Kg (Rp)</label><input id="mHarga" type="number" inputmode="numeric" value="${harga}" oninput="simLot(${Number(l.estimasi_panen_kg)},${Number(l.nilai_limit)})"></div><div id="mRes"></div></div>
+  <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn btn-g" onclick="tutupModal()">Tutup</button>${l.status_lot === 'Tersedia' ? `<button class="btn btn-p" onclick="tutupModal();pilihLot('${esc(l.kode_lot)}')">Ajukan Minat</button>` : ''}</div>`);
+  simLot(Number(l.estimasi_panen_kg), Number(l.nilai_limit));
+}
+function simLot(kg, lim) {
+  const h = +$('#mHarga').value || 0, k = kg * h, m = k - lim;
+  $('#mRes').innerHTML = `<div class="sm">Pendapatan kotor: <b class="tnum">${rp(k)}</b></div><div class="sm">Selisih vs nilai limit: <b class="tnum" style="color:${m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${rp(m)} (${lim ? (m / lim * 100).toFixed(1) : 0}%)</b></div>`;
+}
+
+// ---------- Pendaftaran ----------
+function renderDaftar() {
+  const b = S.boot, g = b.gelombang, lots = (b.katalog || []).filter(l => l.status_lot === 'Tersedia');
+  if (!g) { $('#view').innerHTML = '<div class="wrap sec"><div class="note bad"><b>Pendaftaran lelang saat ini sedang DITUTUP.</b><br>Pantau pengumuman resmi untuk gelombang berikutnya.</div></div>'; return; }
+  const extra = (b.formSchema || []).filter(f => ['Nama Lengkap', 'NIK', 'No. WhatsApp', 'Alamat Email', 'Estimasi Rencana Tawaran'].indexOf(f.label) < 0);
+  $('#view').innerHTML = `<div class="wrap sec"><div class="eyebrow">${esc(g.nama)}</div><h1 style="font-size:30px;margin:4px 0 6px">Formulir Pendaftaran Peserta Lelang</h1>
+  <div class="note" style="margin:12px 0"><b>Kemudahan pendaftaran awal:</b> TIDAK ADA kewajiban unggah dokumen maupun bukti setor uang jaminan. Instruksi jaminan disampaikan panitia setelah verifikasi.</div>
+  <form id="fDaftar" onsubmit="kirimDaftar(event)" novalidate><div class="split"><div class="grid" style="gap:1.25rem">
+  <div class="card pad"><div class="eyebrow">Tahap 1 dari 2</div><h3 style="margin:2px 0 10px">Pilih Lot Kebun yang Diikuti</h3><div class="pick">${lots.map(l => `<label class="${S.pilih.indexOf(l.kode_lot) >= 0 ? 'on' : ''}"><input type="checkbox" name="lot" value="${esc(l.kode_lot)}" ${S.pilih.indexOf(l.kode_lot) >= 0 ? 'checked' : ''} onchange="this.closest('label').classList.toggle('on',this.checked)"><div class="ph"></div><div class="in"><b class="sm">${esc(l.kode_lot)}</b> · ${esc(l.nama_kebun)}<div class="sm mut">${num(l.jumlah_pohon)} pohon · ${num(l.estimasi_panen_kg)} Kg</div><div class="sm"><b class="tnum" style="color:var(--sky)">${rp(l.nilai_limit)}</b></div></div></label>`).join('')}</div></div>
+  <div class="card pad"><div class="eyebrow">Tahap 2 dari 2</div><h3 style="margin:2px 0 10px">Identitas & Profil Calon Peserta</h3><div class="fgrid c2">
+    <div class="field"><label>Nama Lengkap / Perusahaan *</label><input name="nama" required maxlength="120" autocomplete="name" placeholder="Bambang Suryono / PT Agro Makmur"></div>
+    <div class="field"><label>NIK (opsional, 16 digit)</label><input name="nik" inputmode="numeric" maxlength="16" placeholder="3206xxxxxxxxxxxx"></div>
+    <div class="field"><label>No. WhatsApp Aktif *</label><input name="no_wa" required inputmode="tel" autocomplete="tel" placeholder="081234567890"></div>
+    <div class="field"><label>Alamat Email *</label><input name="email" type="email" required autocomplete="email" placeholder="nama@perusahaan.com"></div></div>
+    <div class="field" style="margin-top:1rem"><label>Alamat Domisili / Kantor Operasional *</label><textarea name="alamat" required maxlength="300"></textarea></div>
+    <div class="fgrid c2" style="margin-top:1rem"><div class="field"><label>Estimasi Rencana Tawaran (Rp, opsional)</label><input name="nilai_penawaran" type="number" inputmode="numeric" placeholder="40000000"></div></div>
+    ${extra.map(f => `<div class="field" style="margin-top:1rem"><label>${esc(f.label)}${boolSheet(f.wajib) ? ' *' : ''}</label>${f.tipe_field === 'paragraf' ? `<textarea data-j="${esc(f.label)}"></textarea>` : `<input data-j="${esc(f.label)}" type="${f.tipe_field === 'angka' ? 'number' : 'text'}">`}</div>`).join('')}
+    <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:0;opacity:0" aria-hidden="true">
+    <label style="display:flex;gap:8px;margin-top:1rem;font-size:13px"><input type="checkbox" name="setuju" style="width:18px;height:18px;margin-top:2px"> Saya menyatakan data yang diisikan adalah benar dan menyetujui seluruh ketentuan tata tertib lelang.</label>
+    <button class="btn btn-p" id="btnDaftar" style="margin-top:1rem;width:100%" type="submit">Kirim Pendaftaran Sekarang</button></div></div>
+  <aside id="hasilDaftar" class="card pad" style="align-self:start"><div class="eyebrow">Status pengajuan</div><p class="mut sm">Setelah formulir dikirim, token pendaftaran dan tanda terima akan tampil di sini.</p><div class="note warn sm">Tahapan: ① Verifikasi administratif (1×24 jam kerja) ② Aanwijzing/survei kebun ③ Bidding & penetapan pemenang.</div></aside></div></form></div>`;
+}
+const boolSheet = v => v === true || String(v).toUpperCase() === 'TRUE';
+
+async function kirimDaftar(e) {
+  e.preventDefault(); const f = e.target, btn = $('#btnDaftar');
+  $$('.err', f).forEach(x => x.classList.remove('err'));
+  const lot = $$('input[name=lot]:checked', f).map(x => x.value), v = n => f.elements[n].value.trim();
+  const salah = [];
+  if (!lot.length) salah.push('Pilih minimal satu lot kebun.');
+  if (v('nama').length < 3) { salah.push('Nama lengkap wajib diisi.'); f.elements.nama.classList.add('err'); }
+  if (!/^(\+?62|0)8[0-9]{7,12}$/.test(v('no_wa').replace(/[\s-]/g, ''))) { salah.push('Nomor WhatsApp tidak valid.'); f.elements.no_wa.classList.add('err'); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) { salah.push('Email tidak valid.'); f.elements.email.classList.add('err'); }
+  if (v('alamat').length < 5) { salah.push('Alamat wajib diisi.'); f.elements.alamat.classList.add('err'); }
+  if (!f.elements.setuju.checked) salah.push('Centang pernyataan persetujuan.');
+  if (salah.length) { toast(salah[0], 'e'); return; }
+  const jawaban = {}; $$('[data-j]', f).forEach(x => { if (x.value.trim()) jawaban[x.dataset.j] = x.value.trim(); });
+  btnBusy(btn, true, 'Mengirim…');
+  try {
+    const j = await api('daftarPeserta', { nama: v('nama'), nik: v('nik'), no_wa: v('no_wa'), email: v('email'), alamat: v('alamat'), nilai_penawaran: v('nilai_penawaran'), lot: lot, jawaban: jawaban, website: v('website') });
+    if (!j.success) { toast(j.message, 'e'); return; }
+    const d = j.data; S.pilih = []; S.lastReg = { token: d.token, bukti: v('email') };
+    api('kurasNotif').catch(() => { }); // fire-and-forget: kirim WA/Email segera
+    $('#hasilDaftar').innerHTML = `<div class="eyebrow">Status pengajuan</div><div class="note ok" style="margin:8px 0"><b>✔ Pendaftaran berhasil dikirim!</b></div>
+    <div class="token"><div class="sm" style="color:#94a3b8">TOKEN PENDAFTARAN RESMI</div><b id="tokVal">${esc(d.token)}</b><div style="margin-top:8px"><button type="button" class="btn btn-p sm" onclick="salin('${esc(d.token)}')">Salin Token</button></div></div>
+    <p class="sm mut" style="margin:10px 0">Notifikasi dikirim ke WhatsApp & ${esc(d.email_samar)}. Simpan token untuk cek status.</p>
+    <button type="button" class="btn btn-s" style="width:100%" id="btnTT" onclick="unduhTT('${esc(d.token)}','${esc(v('email'))}',this)">⬇ Unduh Tanda Terima (PDF)</button>
+    <button type="button" class="btn btn-g" style="width:100%;margin-top:8px" onclick="S.qStatus='${esc(d.token)}';go('/status')">Cek Status Sekarang</button>`;
+    f.reset(); $$('.pick label').forEach(x => x.classList.remove('on')); $('#hasilDaftar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    muatBoot(true);
+  } catch (err) { toast(err.message, 'e'); } finally { btnBusy(btn, false); }
+}
+
+function simpanBase64(nama, mime, b64) {
+  const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([arr], { type: mime })); a.download = nama; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function unduhTT(token, bukti, btn) {
+  btnBusy(btn, true, 'Menyusun PDF…');
+  try { const j = await api('unduhTandaTerima', { token: token, bukti: bukti }); if (!j.success) return toast(j.message, 'e'); simpanBase64(j.data.nama, j.data.mime, j.data.base64); toast('Tanda terima diunduh', 'o'); }
+  catch (e) { toast(e.message, 'e'); } finally { btnBusy(btn, false); }
+}
+
+// ---------- Cek status ----------
+function renderStatus() {
+  $('#view').innerHTML = `<div class="wrap sec" style="max-width:860px"><div class="eyebrow">Layanan mandiri transparan</div><h1 style="font-size:30px;margin:4px 0 12px">Cek Progres & Penetapan Peserta Lelang</h1>
+  <div class="card pad"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="qStatus" style="flex:1;min-width:220px" placeholder="LLG-2026-08492 atau email pendaftaran" value="${esc(S.qStatus || '')}" onkeydown="if(event.key==='Enter')cekStatus()"><button class="btn btn-s" id="btnCek" onclick="cekStatus()">Periksa Status</button></div></div><div id="hasilStatus" style="margin-top:16px"></div></div>`;
+  if (S.qStatus) { cekStatus(); S.qStatus = ''; }
+}
+async function cekStatus() {
+  const q = $('#qStatus').value.trim(), btn = $('#btnCek'); if (!q) return toast('Isi token atau email.', 'e');
+  btnBusy(btn, true, 'Mencari…');
+  try {
+    const j = await api('cekStatus', { q: q });
+    if (!j.success) { $('#hasilStatus').innerHTML = `<div class="note bad">${esc(j.message)}</div>`; return; }
+    $('#hasilStatus').innerHTML = j.data.map(p => `<div class="card pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(p.nama)}</b><div class="sm mut">Token: <b>${esc(p.token)}</b> · ${esc(p.email)} · ${tgl(p.tanggal_daftar, 1)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${badgeVerif(p.status_verifikasi)}${badgeTetap(p.status_penetapan)}</div></div>
+    <div class="grid g3" style="margin:12px 0"><div class="note"><div class="sm">LOT DIPILIH</div><b>${p.lot.map(esc).join(', ')}</b></div><div class="note"><div class="sm">LIMIT GABUNGAN</div><b class="tnum">${rp(p.limit_gabungan)}</b></div><div class="note"><div class="sm">STATUS AKHIR</div><b>${esc(p.status_penetapan)}</b></div></div>
+    ${p.catatan ? `<div class="note warn"><b>Catatan Verifikator:</b> ${esc(p.catatan)}</div>` : ''}
+    <div style="margin-top:10px"><button class="btn btn-g sm" onclick="tanyaTT('${esc(p.token)}')">⬇ Unduh Tanda Terima</button></div></div>`).join('');
+  } catch (e) { toast(e.message, 'e'); } finally { btnBusy(btn, false); }
+}
+function tanyaTT(token) {
+  modal(`<div class="mh"><h3>Unduh Tanda Terima</h3><button class="iconbtn" onclick="tutupModal()">✕</button></div><p class="sm mut">Untuk keamanan, masukkan email atau nomor WhatsApp yang dipakai saat mendaftar.</p><div class="field"><input id="tBukti" placeholder="Email / No. WhatsApp"></div><div style="text-align:right;margin-top:12px"><button class="btn btn-s" onclick="const b=$('#tBukti').value;tutupModal();unduhTT('${esc(token)}',b,null)">Unduh PDF</button></div>`);
+}

@@ -54,7 +54,7 @@ function renderBeranda() {
     <div class="sec-h"><div><div class="eyebrow">Katalog terbuka</div><h2>Daftar Lot Kebun Siap Lelang</h2></div><span class="mut sm" id="katalogN"></span></div>
     <div class="grid g2" id="katalogGrid"></div></div>
     <aside class="card pad" style="align-self:start"><div class="eyebrow">Standar mutu publik</div><h3 style="margin:4px 0 12px">Mengapa Memilih ${esc(p.nama_app || 'LelangPro')}?</h3>
-      ${[['💲', 'Nilai Limit Transparan', 'Penetapan harga limit dasar dihitung objektif dari data hasil panen.'], ['📝', 'Tanpa Wajib Berkas di Awal', 'Pendaftaran awal tidak perlu unggah dokumen maupun bukti setor jaminan.'], ['📐', 'Spesifikasi & Riwayat Terukur', 'Luas, jumlah pohon produktif, dan estimasi tonase tercantum jelas.'], ['🔔', 'Notifikasi WA & Email', 'Token dan status verifikasi dikirim otomatis ke kontak Anda.']]
+      ${[['💲', 'Nilai Limit Transparan', 'Penetapan harga limit dasar dihitung objektif dari data hasil panen.'], ['📝', 'Tanpa Berkas & Tanpa Jaminan', 'Pendaftaran awal tidak perlu unggah dokumen, dan proses lelang tanpa uang jaminan.'], ['📐', 'Spesifikasi & Riwayat Terukur', 'Luas, jumlah pohon produktif, dan estimasi tonase tercantum jelas.'], ['🔔', 'Notifikasi WA & Email', 'Token dan status verifikasi dikirim otomatis ke kontak Anda.']]
         .map(x => `<div style="display:flex;gap:10px;margin-bottom:14px"><div style="font-size:20px">${x[0]}</div><div><b>${x[1]}</b><div class="sm mut">${x[2]}</div></div></div>`).join('')}</aside></div></div></section>
 
   <section class="sec" style="padding-top:0"><div class="wrap"><div class="calc"><div class="eyebrow" style="color:#7dd3fc">Kalkulator potensi panen</div><h2 style="font-size:26px;margin:4px 0 4px">Simulasi Margin & Estimasi Nilai Panen</h2><p class="sm" style="color:#94A3B8;margin:0 0 14px">Isi estimasi tonase, harga jual per Kg, dan nilai limit untuk melihat proyeksi margin.</p>
@@ -87,7 +87,7 @@ function detailLot(kode) { go('/lot/' + kode); }
 function renderLot() {
   const b = S.boot, l = (b.katalog || []).find(x => x.kode_lot === S.kode), v = $('#view');
   if (!l) { v.innerHTML = '<div class="wrap sec"><div class="note bad">Lot tidak ditemukan atau sudah tidak ditayangkan.</div><p><button class="btn btn-s" onclick="go(\'/\')">← Kembali ke beranda</button></p></div>'; return; }
-  const p = b.pengaturan || {}, g = b.gelombang, k = b.kontak || {}, pr = b.profil || {}, gal = l.galeri || [], persen = Number(p.persen_jaminan) || 20;
+  const p = b.pengaturan || {}, g = b.gelombang, k = b.kontak || {}, pr = b.profil || {}, gal = l.galeri || [];
   const siap = l.status_lot === 'Tersedia' && !!g, harga = Number(p.harga_acuan_kg) || 15000;
   S.gal = { list: gal, i: 0 };
   const dl = (a, c) => `<div class="dl"><b>${a}</b><div>${c}</div></div>`;
@@ -99,7 +99,7 @@ function renderLot() {
   <div><nav class="crumb"><a onclick="go('/')">Beranda</a> › <a onclick="go('/','katalog')">Katalog</a> › <span>${esc(l.nama_kebun)}</span></nav>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin:-4px 0 6px"><button class="iconbtn" aria-label="Salin tautan lot" title="Salin tautan" onclick="salin(location.href)">🔗</button></div>
     <div class="eyebrow">${esc(l.lokasi_blok)}</div><h1 style="font-size:26px;line-height:34px;font-weight:600;margin:4px 0 16px">${esc(l.nama_kebun)}</h1>
-    <div class="dls">${dl('Nilai Limit', `<span class="money">${rp(l.nilai_limit)}</span>`)}${dl('Uang Jaminan (' + persen + '%)', `<span class="money">${rp(l.nilai_limit * persen / 100)}</span>`)}
+    <div class="dls"><div class="dl" style="grid-column:1/-1"><b>Nilai Limit</b><div><span class="money">${rp(l.nilai_limit)}</span></div></div>
       ${dl('Penyelenggara', esc(p.nama_lembaga || ''))}${dl('Batas Akhir Penawaran', g && g.tutup ? tgl(g.tutup, 1) + ' WIB' : 'Pendaftaran ditutup')}
       ${dl('Cara Penawaran', esc(p.cara_penawaran || 'OPEN BIDDING'))}${dl('Status Lot', badgeLot(l.status_lot).replace('background:rgba(255,255,255,.9)', ''))}
       ${dl('Kode Lot', esc(l.kode_lot))}${dl('Masa Kelola', esc(l.masa_kelola || '-'))}</div>
@@ -135,7 +135,7 @@ function renderDaftar() {
   if (!g) { $n('#view').innerHTML = '<div class="wrap sec"><div class="note bad"><b>Pendaftaran lelang saat ini sedang DITUTUP.</b><br>Pantau pengumuman resmi untuk gelombang berikutnya.</div></div>'; return; }
   const extra = (b.formSchema || []).filter(f => ['Nama Lengkap', 'NIK', 'No. WhatsApp', 'Alamat Email', 'Estimasi Rencana Tawaran'].indexOf(f.label) < 0);
   $n('#view').innerHTML = `<div class="wrap sec"><div class="eyebrow">${esc(g.nama)}</div><h1 style="font-size:30px;margin:4px 0 6px">Formulir Pendaftaran Peserta Lelang</h1>
-  <div class="note" style="margin:12px 0"><b>Kemudahan pendaftaran awal:</b> TIDAK ADA kewajiban unggah dokumen maupun bukti setor uang jaminan. Instruksi jaminan disampaikan panitia setelah verifikasi.</div>
+  <div class="note" style="margin:12px 0"><b>Kemudahan pendaftaran awal:</b> TIDAK ADA kewajiban unggah dokumen, dan proses lelang ini <b>tanpa uang jaminan</b>. Panitia akan memverifikasi data Anda terlebih dahulu.</div>
   <form id="fDaftar" onsubmit="kirimDaftar(event)" novalidate><div class="split"><div class="grid" style="gap:1.25rem">
   <div class="card pad"><div class="eyebrow">Tahap 1 dari 2</div><h3 style="margin:2px 0 10px">Pilih Lot Kebun yang Diikuti</h3><div class="pick">${lots.map(l => `<label class="${S.pilih.indexOf(l.kode_lot) >= 0 ? 'on' : ''}"><input type="checkbox" name="lot" value="${esc(l.kode_lot)}" ${S.pilih.indexOf(l.kode_lot) >= 0 ? 'checked' : ''} onchange="this.closest('label').classList.toggle('on',this.checked)"><div class="ph">${(l.galeri && l.galeri[0]) ? `<img loading="lazy" src="${thumb(l.galeri[0], 400)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">` : ''}</div><div class="in"><b class="sm">${esc(l.kode_lot)}</b> · ${esc(l.nama_kebun)}<div class="sm mut">${num(l.jumlah_pohon)} pohon · ${num(l.estimasi_panen_kg)} Kg</div><div class="sm"><b class="tnum" style="color:var(--sky)">${rp(l.nilai_limit)}</b></div></div></label>`).join('')}</div></div>
   <div class="card pad"><div class="eyebrow">Tahap 2 dari 2</div><h3 style="margin:2px 0 10px">Identitas & Profil Calon Peserta</h3><div class="fgrid c2">

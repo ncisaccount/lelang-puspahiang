@@ -219,7 +219,7 @@ async function tabSistem() {
     <div class="fgrid c2" style="margin-top:8px"><div class="field"><label for="gS">Mode</label><select id="gS"><option>BUKA</option><option>TUTUP</option><option>OTOMATIS</option></select></div>${f('gY', 'Tahun musim', new Date().getFullYear(), 'number')}</div>
     <button class="btn btn-s" style="margin-top:10px" onclick="simpanGel()">Simpan Gelombang</button></div>
   <div class="card pad"><h3>Keamanan & Integrasi</h3><div class="sm mut" id="rahStat">Memuat…</div><div class="field" style="margin-top:8px"><label for="rF">Token Fonnte (kosong = tidak berubah)</label><input id="rF" type="password" autocomplete="off" placeholder="Tempel token baru"></div><div class="field" style="margin-top:8px"><label for="rG">Google Client ID</label><input id="rG" placeholder="xxxx.apps.googleusercontent.com"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-s" onclick="simpanRah()">Simpan</button><button class="btn btn-g" onclick="uji('wa')">Uji WA</button><button class="btn btn-g" onclick="uji('email')">Uji Email</button></div></div>
-  <div class="card pad"><h3>Identitas & Aturan Lelang</h3><div class="fgrid c2">${f('pL', 'Nama lembaga', p.nama_lembaga)}${f('pS', 'No. SK panitia', p.sk_panitia)}${f('pM', 'Label musim panen', p.musim)}${f('pH', 'Harga acuan manggis (Rp/Kg)', p.harga_acuan_kg, 'number')}${f('pJ', 'Uang jaminan (% dari nilai limit)', p.persen_jaminan || 20, 'number')}${f('pC', 'Cara penawaran', p.cara_penawaran || 'OPEN BIDDING')}</div><button class="btn btn-s" style="margin-top:10px" onclick="simpanPeng()">Simpan</button></div>
+  <div class="card pad"><h3>Identitas & Aturan Lelang</h3><div class="fgrid c2">${f('pL', 'Nama lembaga', p.nama_lembaga)}${f('pS', 'No. SK panitia', p.sk_panitia)}${f('pM', 'Label musim panen', p.musim)}${f('pH', 'Harga acuan manggis (Rp/Kg)', p.harga_acuan_kg, 'number')}${f('pC', 'Cara penawaran', p.cara_penawaran || 'OPEN BIDDING')}</div><button class="btn btn-s" style="margin-top:10px" onclick="simpanPeng()">Simpan</button></div>
   <div class="card pad" style="border-color:#EF4444"><h3 style="color:var(--bad)">⚠ Area Berbahaya</h3><p class="sm mut">Menghapus semua data simulasi (is_dummy = TRUE). Data asli tidak tersentuh.</p><button class="btn btn-d" onclick="hapusDummy()">Hapus Semua Data Dummy</button></div></div>`;
   try {
     const [g, r] = await Promise.all([api('daftarGelombang'), api('statusRahasia')]);
@@ -240,7 +240,7 @@ async function simpanGel() {
 }
 async function simpanPeng() {
   try {
-    const j = await api('simpanPengaturan', { nama_lembaga: $n('#pL').value, sk_panitia: $n('#pS').value, musim: $n('#pM').value, harga_acuan_kg: $n('#pH').value, persen_jaminan: $n('#pJ').value, cara_penawaran: $n('#pC').value });
+    const j = await api('simpanPengaturan', { nama_lembaga: $n('#pL').value, sk_panitia: $n('#pS').value, musim: $n('#pM').value, harga_acuan_kg: $n('#pH').value, cara_penawaran: $n('#pC').value });
     toast(j.message, j.success ? 'o' : 'e'); if (j.success) muatBoot(true);
   } catch (e) { toast(e.message, 'e'); }
 }

@@ -81,7 +81,7 @@ function isiTabelPeserta() {
   const T = $('#tblP'); if (!T || !S.pes) return; const d = S.pes;
   T.innerHTML = `<table class="t"><thead><tr><th>Token & Tgl</th><th>Peserta & Kontak</th><th>Lot Target</th><th class="right">Estimasi Tawaran</th><th>Verifikasi</th><th>Penetapan</th><th>Tindakan</th></tr></thead><tbody>${d.rows.map(r => `<tr>
   <td><b class="tnum sm">${esc(r.token)}</b><div class="sm mut">${tgl(r.tanggal_daftar, 1)}</div></td><td><b>${esc(r.nama)}</b><div class="sm" style="color:var(--ok)">${esc(r.no_wa)}</div><div class="sm mut">${esc(r.email)}</div></td>
-  <td><b class="sm" style="color:var(--sky)">${r.lot.map(esc).join(', ')}</b><div class="sm mut">${esc(r.lot_nama)}</div></td><td class="num">${rp(r.nilai_penawaran)}<div class="sm mut" style="font-weight:400">Jaminan: ${rp(r.jaminan)}</div></td>
+  <td><b class="sm" style="color:var(--sky)">${r.lot.map(esc).join(', ')}</b><div class="sm mut">${esc(r.lot_nama)}</div></td><td class="num">${rp(r.nilai_penawaran)}</td>
   <td>${badgeVerif(r.status_verifikasi)}</td><td>${badgeTetap(r.status_penetapan)}</td>
   <td style="white-space:nowrap"><button class="btn btn-g sm" onclick="dlgVerif('${r.id}')">Verifikasi</button> ${isSA() ? `<button class="btn btn-s sm" onclick="dlgTetap('${r.id}')">Tetapkan</button>` : ''} ${r.status_penetapan === 'Pemenang' ? `<button class="btn btn-p sm" onclick="dlgBAL('${r.id}')">Berita Acara</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="mut" style="text-align:center;padding:24px">Tidak ada data.</td></tr>'}</tbody></table>`;
   const m = Math.max(1, Math.ceil(d.total / d.per));
@@ -124,7 +124,7 @@ async function dlgBAL(id) {
     <h3 style="text-align:center;margin:10px 0 0">BERITA ACARA PENETAPAN PEMENANG LELANG</h3><div style="text-align:center;margin-bottom:10px">Nomor: <b>${esc(d.nomor)}</b><br><i style="font-size:12px">Berdasarkan ${esc(d.sk)}</i></div>
     <p>Pada ${esc(d.tanggal)}, bertempat di Sekretariat Tim Pelaksana Lelang Puspahiang, telah ditetapkan pemenang lelang hak garap panen komoditas manggis rakyat sebagai berikut:</p>
     <table><tr><th>Kode Lot</th><th>Nama Kebun</th><th>Lokasi</th><th>Nilai Limit</th></tr>${d.lot.map(l => `<tr><td>${esc(l.kode_lot)}</td><td>${esc(l.nama_kebun)}</td><td>${esc(l.lokasi_blok)}</td><td style="text-align:right">${rp(l.nilai_limit)}</td></tr>`).join('')}</table>
-    <p><b>Pemenang Utama:</b> ${esc(w.nama)} (Token ${esc(w.token)})<br><b>Nilai penawaran disahkan:</b> ${rp(w.nilai)}<br><b>Uang jaminan (20%):</b> ${rp(w.jaminan)} · <b>Sisa pelunasan:</b> ${rp(w.sisa)}</p>
+    <p><b>Pemenang Utama:</b> ${esc(w.nama)} (Token ${esc(w.token)})<br><b>Nilai penawaran disahkan:</b> ${rp(w.nilai)}<br><i>Proses lelang ini tanpa uang jaminan.</i></p>
     <p><b>Pemenang Cadangan:</b> ${d.cadangan.length ? d.cadangan.map(c => esc(c.nama) + ' (' + esc(c.token) + ', ' + rp(c.nilai) + ')').join('; ') : '—'}</p>
     <p style="font-size:12px">Pemenang wajib memanen dengan peralatan standar hortikultura tanpa merusak pohon. Panitia berhak melakukan inspeksi berkala selama masa panen.</p></div>`, true);
   } catch (e) { toast(e.message, 'e'); }

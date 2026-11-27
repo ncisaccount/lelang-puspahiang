@@ -15,19 +15,10 @@ function startPoll() {
 const isSA = () => S.sesi && S.sesi.role === 'superadmin';
 
 // ---------- Login ----------
-function renderPanitia() {
-  if (!S.sesi) return renderLogin();
-  const t = [['ringkas', '📊', 'Ringkasan Sesi'], ['peserta', '🧾', 'Verifikasi Peserta'], ['lot', '🌳', 'Manajemen Lot Kebun'], ['log', '🔔', 'Log Notifikasi']];
-  if (isSA()) t.push(['sistem', '⚙️', 'Gelombang & Pengaturan'], ['pengguna', '👥', 'Pengguna & Peran']);
-  $('#view').innerHTML = `<div class="app"><aside class="side"><div class="grp">KONSOL PANITIA</div>${t.map(x => `<a data-t="${x[0]}" class="${S.tab === x[0] ? 'on' : ''}" onclick="gantiTab('${x[0]}')">${x[1]} ${x[2]}</a>`).join('')}<div class="grp">AKUN</div>
-  <div class="sm" style="padding:6px 12px;color:#94a3b8">${esc(S.sesi.nama || S.sesi.email)}<br><b style="color:#fff">${isSA() ? 'Pejabat Lelang / Superadmin' : 'Panitia / Verifikator'}</b></div><a onclick="keluar()">↩ Keluar</a></aside>
-  <section class="main" id="panel"><div class="skel" style="height:240px"></div></section></div>`;
-  gantiTab(S.tab, true); startPoll();
-}
 
 function renderLogin() {
   const cid = S.boot && S.boot.pengaturan && S.boot.pengaturan.google_client_id;
-  $('#view').innerHTML = `<div class="wrap"><div class="card pad login"><div class="eyebrow">Akses internal</div><h2 style="margin:4px 0 6px">Masuk Portal Panitia</h2><p class="sm mut">Khusus Panitia / Verifikator dan Pejabat Lelang yang akunnya terdaftar.</p>
+  $n('#view').innerHTML = `<div class="wrap"><div class="card pad login"><div class="eyebrow">Akses internal</div><h2 style="margin:4px 0 6px">Masuk Portal Panitia</h2><p class="sm mut">Khusus Panitia / Verifikator dan Pejabat Lelang yang akunnya terdaftar.</p>
   ${cid ? '<div id="gBtn" style="min-height:44px;display:flex;justify-content:center;margin:12px 0"></div>' : '<div class="note warn sm" style="margin:12px 0">Login Google belum dikonfigurasi (GOOGLE_CLIENT_ID). Gunakan akses darurat.</div>'}
   <div class="divider">atau akses darurat</div>
   <form onsubmit="loginDarurat(event)"><div class="field"><label>Nama pengguna</label><input name="u" autocomplete="username" required></div><div class="field" style="margin-top:10px"><label>Kata sandi</label><input name="p" type="password" autocomplete="current-password" required></div><button class="btn btn-s" id="btnLg" style="width:100%;margin-top:14px">Masuk</button></form></div></div>`;
@@ -46,11 +37,6 @@ async function loginDarurat(e) {
 }
 
 // ---------- Tab & data (batch 1 eksekusi server) ----------
-function gantiTab(t, awal) {
-  S.tab = t; $$('.side a[data-t]').forEach(a => a.classList.toggle('on', a.dataset.t === t));
-  if (!awal) window.scrollTo(0, 0);
-  ({ ringkas: tabRingkas, peserta: tabPeserta, lot: tabLot, log: tabLog, sistem: tabSistem, pengguna: tabPengguna })[t]();
-}
 async function muatDash(diam) {
   const ses = S.sesi.session, q = S.pq || { hal: 1, per: 10 };
   const j = await api('batch', null, { calls: [{ action: 'dasbor', session: ses }, { action: 'daftarPesertaAdmin', data: q, session: ses }] });
@@ -99,7 +85,7 @@ function isiTabelPeserta() {
   <td>${badgeVerif(r.status_verifikasi)}</td><td>${badgeTetap(r.status_penetapan)}</td>
   <td style="white-space:nowrap"><button class="btn btn-g sm" onclick="dlgVerif('${r.id}')">Verifikasi</button> ${isSA() ? `<button class="btn btn-s sm" onclick="dlgTetap('${r.id}')">Tetapkan</button>` : ''} ${r.status_penetapan === 'Pemenang' ? `<button class="btn btn-p sm" onclick="dlgBAL('${r.id}')">Berita Acara</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="mut" style="text-align:center;padding:24px">Tidak ada data.</td></tr>'}</tbody></table>`;
   const m = Math.max(1, Math.ceil(d.total / d.per));
-  $('#pagP').innerHTML = `<span class="sm mut">Menampilkan ${d.rows.length} dari ${d.total} berkas</span><div style="display:flex;gap:6px"><button class="btn btn-g sm" ${d.hal <= 1 ? 'disabled' : ''} onclick="S.pq.hal--;muatPeserta()">Sebelumnya</button><span class="btn sm" style="background:var(--navy);color:#fff">${d.hal}/${m}</span><button class="btn btn-g sm" ${d.hal >= m ? 'disabled' : ''} onclick="S.pq.hal++;muatPeserta()">Berikutnya</button></div>`;
+  $n('#pagP').innerHTML = `<span class="sm mut">Menampilkan ${d.rows.length} dari ${d.total} berkas</span><div style="display:flex;gap:6px"><button class="btn btn-g sm" ${d.hal <= 1 ? 'disabled' : ''} onclick="S.pq.hal--;muatPeserta()">Sebelumnya</button><span class="btn sm" style="background:var(--navy);color:#fff">${d.hal}/${m}</span><button class="btn btn-g sm" ${d.hal >= m ? 'disabled' : ''} onclick="S.pq.hal++;muatPeserta()">Berikutnya</button></div>`;
 }
 const cariRow = id => (S.pes && S.pes.rows.find(r => r.id === id)) || {};
 
@@ -145,46 +131,17 @@ async function dlgBAL(id) {
 }
 async function unduhXlsx(b) { btnBusy(b, true, 'Menyusun Excel…'); try { const j = await api('ekspor', {}); if (!j.success) return toast(j.message, 'e'); simpanBase64(j.data.nama, j.data.mime, j.data.base64); toast('Laporan diunduh', 'o'); } catch (e) { toast(e.message, 'e'); } finally { btnBusy(b, false); } }
 
-// ---------- Lot ----------
-function tabLot() {
-  const arr = (S.boot && S.boot.katalog) || [];
-  $('#panel').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h1 style="font-size:24px;margin:0">Manajemen Lot Kebun</h1>${isSA() ? '<button class="btn btn-p" onclick="dlgLot()">+ Tambah Lot</button>' : '<span class="badge b-wait">Hanya Pejabat Lelang yang dapat mengubah katalog</span>'}</div>
-  <div class="card"><div class="tblwrap"><table class="t"><thead><tr><th>Kode</th><th>Nama Kebun</th><th>Blok</th><th class="right">Pohon</th><th class="right">Nilai Limit</th><th>Status</th><th></th></tr></thead><tbody>${arr.map(l => `<tr><td><b>${esc(l.kode_lot)}</b></td><td>${esc(l.nama_kebun)}</td><td>${esc(l.lokasi_blok)}</td><td class="num">${num(l.jumlah_pohon)}</td><td class="num">${rp(l.nilai_limit)}</td><td>${badgeLot(l.status_lot)}</td><td>${isSA() ? `<button class="btn btn-g sm" onclick="dlgLot('${esc(l.id)}')">Ubah</button> <button class="btn btn-d sm" onclick="hapusLot('${esc(l.id)}')">Hapus</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
-}
-function dlgLot(id) {
-  const l = (S.boot.katalog || []).find(x => x.id === id) || { status_lot: 'Tersedia' }, f = (k, lbl, t) => `<div class="field"><label>${lbl}</label><input id="l_${k}" type="${t || 'text'}" value="${esc(l[k] || '')}"></div>`;
-  modal(`<div class="mh"><h3>${id ? 'Ubah' : 'Tambah'} Lot Kebun</h3><button class="iconbtn" onclick="tutupModal()">✕</button></div><div class="fgrid c2">${f('kode_lot', 'Kode Lot')}${f('nama_kebun', 'Nama Kebun')}${f('lokasi_blok', 'Lokasi (Desa · Blok)')}${f('luas_area', 'Luas (Ha)', 'number')}${f('jumlah_pohon', 'Jumlah Pohon', 'number')}${f('estimasi_panen_kg', 'Estimasi Panen (Kg)', 'number')}${f('nilai_limit', 'Nilai Limit (Rp)', 'number')}${f('masa_kelola', 'Masa Kelola')}${f('gambar_id', 'ID File Foto Google Drive')}<div class="field"><label>Status</label><select id="l_status_lot">${['Tersedia', 'Proses Penetapan', 'Terlelang'].map(x => `<option ${l.status_lot === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div><div class="field" style="margin-top:10px"><label>Deskripsi</label><textarea id="l_deskripsi">${esc(l.deskripsi || '')}</textarea></div>
-  <div style="text-align:right;margin-top:14px"><button class="btn btn-s" id="bL" onclick="simpanLot('${esc(id || '')}')">Simpan</button></div>`);
-}
-async function simpanLot(id) {
-  const d = { id: id }; ['kode_lot', 'nama_kebun', 'lokasi_blok', 'luas_area', 'jumlah_pohon', 'estimasi_panen_kg', 'nilai_limit', 'masa_kelola', 'gambar_id', 'status_lot', 'deskripsi'].forEach(k => { d[k] = $('#l_' + k).value; });
-  const b = $('#bL'); btnBusy(b, true);
-  try { const j = await api('simpanLot', d); if (!j.success) return toast(j.message, 'e'); tutupModal(); toast(j.message, 'o'); await muatBoot(true); tabLot(); } catch (e) { toast(e.message, 'e'); } finally { btnBusy(b, false); }
-}
-async function hapusLot(id) { if (!confirm('Hapus lot ini secara permanen?')) return; try { const j = await api('hapusLot', { id: id }); if (!j.success) return toast(j.message, 'e'); toast(j.message, 'o'); await muatBoot(true); tabLot(); } catch (e) { toast(e.message, 'e'); } }
-
 // ---------- Log, Sistem, Pengguna ----------
 async function tabLog() {
-  $('#panel').innerHTML = '<h1 style="font-size:24px;margin:0 0 12px">Log Pengiriman Notifikasi</h1><div class="card"><div class="tblwrap" id="tblL"><div class="skel" style="height:160px"></div></div></div>';
-  try { const j = await api('logNotifikasi'); if (!j.success) return toast(j.message, 'e'); $('#tblL').innerHTML = `<table class="t"><thead><tr><th>Waktu</th><th>Kanal</th><th>Status</th><th>Percobaan</th><th>Galat</th></tr></thead><tbody>${j.data.map(r => `<tr><td>${tgl(r.waktu, 1)}</td><td>${esc(r.kanal)}</td><td><span class="badge ${r.status === 'TERKIRIM' ? 'b-ok' : r.status === 'GAGAL' ? 'b-bad' : 'b-wait'}">${esc(r.status)}</span></td><td>${esc(r.percobaan_ke)}</td><td class="sm mut">${esc(r.pesan_error)}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Belum ada log.</td></tr>'}</tbody></table>`; } catch (e) { toast(e.message, 'e'); }
+  $n('#panel').innerHTML = '<h1 style="font-size:24px;margin:0 0 12px">Log Pengiriman Notifikasi</h1><div class="card"><div class="tblwrap" id="tblL"><div class="skel" style="height:160px"></div></div></div>';
+  try { const j = await api('logNotifikasi'); if (!j.success) return toast(j.message, 'e'); $n('#tblL').innerHTML = `<table class="t"><thead><tr><th>Waktu</th><th>Kanal</th><th>Status</th><th>Percobaan</th><th>Galat</th></tr></thead><tbody>${j.data.map(r => `<tr><td>${tgl(r.waktu, 1)}</td><td>${esc(r.kanal)}</td><td><span class="badge ${r.status === 'TERKIRIM' ? 'b-ok' : r.status === 'GAGAL' ? 'b-bad' : 'b-wait'}">${esc(r.status)}</span></td><td>${esc(r.percobaan_ke)}</td><td class="sm mut">${esc(r.pesan_error)}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Belum ada log.</td></tr>'}</tbody></table>`; } catch (e) { toast(e.message, 'e'); }
 }
-async function tabSistem() {
-  const p = (S.boot && S.boot.pengaturan) || {};
-  $('#panel').innerHTML = `<h1 style="font-size:24px;margin:0 0 12px">Gelombang & Pengaturan Sistem</h1><div class="grid g2">
-  <div class="card pad"><h3>Gelombang Pendaftaran</h3><p class="sm mut">Status saat ini: <b>${S.boot.gelombang ? 'DIBUKA — ' + esc(S.boot.gelombang.nama) : 'DITUTUP'}</b></p><div class="field"><label>Nama gelombang</label><input id="gN" value="${esc(S.boot.gelombang ? S.boot.gelombang.nama : 'Gelombang Utama')}"></div><div class="fgrid c2" style="margin-top:8px"><div class="field"><label>Buka</label><input id="gB" type="date"></div><div class="field"><label>Tutup</label><input id="gT" type="date"></div></div><div class="field" style="margin-top:8px"><label>Mode</label><select id="gS"><option>BUKA</option><option>TUTUP</option><option>OTOMATIS</option></select></div><button class="btn btn-s" style="margin-top:10px" onclick="simpanGel()">Simpan Gelombang</button></div>
-  <div class="card pad"><h3>Keamanan & Integrasi</h3><div class="sm mut" id="rahStat">Memuat…</div><div class="field" style="margin-top:8px"><label>Token Fonnte (kosong = tidak berubah)</label><input id="rF" type="password" autocomplete="off" placeholder="Tempel token baru"></div><div class="field" style="margin-top:8px"><label>Google Client ID</label><input id="rG" placeholder="xxxx.apps.googleusercontent.com"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-s" onclick="simpanRah()">Simpan</button><button class="btn btn-g" onclick="uji('wa')">Uji WA</button><button class="btn btn-g" onclick="uji('email')">Uji Email</button></div></div>
-  <div class="card pad"><h3>Identitas Aplikasi</h3><div class="field"><label>Nama lembaga</label><input id="pL" value="${esc(p.nama_lembaga)}"></div><div class="field" style="margin-top:8px"><label>Harga acuan manggis (Rp/Kg)</label><input id="pH" type="number" value="${esc(p.harga_acuan_kg)}"></div><button class="btn btn-s" style="margin-top:10px" onclick="simpanPeng()">Simpan</button></div>
-  <div class="card pad" style="border-color:#EF4444"><h3 style="color:var(--bad)">⚠ Area Berbahaya</h3><p class="sm mut">Menghapus semua data simulasi (is_dummy = TRUE). Data asli tidak tersentuh.</p><button class="btn btn-d" onclick="hapusDummy()">Hapus Semua Data Dummy</button></div></div>`;
-  try { const j = await api('statusRahasia'); if (j.success) { const d = j.data; $('#rahStat').innerHTML = `Fonnte: <b>${d.FONNTE_TOKEN.ada ? esc(d.FONNTE_TOKEN.samar) : 'belum diisi'}</b> · Client ID: <b>${d.GOOGLE_CLIENT_ID.ada ? 'terpasang' : 'belum'}</b>`; $('#rG').value = d.GOOGLE_CLIENT_ID.nilai || ''; } } catch (e) { /* abaikan */ }
-}
-async function simpanGel() { try { const j = await api('simpanGelombang', { id: S.boot.gelombang ? S.boot.gelombang.id : '', nama_gelombang: $('#gN').value, tanggal_buka: $('#gB').value, tanggal_tutup: $('#gT').value, status_manual: $('#gS').value }); toast(j.message, j.success ? 'o' : 'e'); if (j.success) muatBoot(true); } catch (e) { toast(e.message, 'e'); } }
-async function simpanRah() { try { const j = await api('simpanRahasia', { FONNTE_TOKEN: $('#rF').value, GOOGLE_CLIENT_ID: $('#rG').value }); toast(j.message, j.success ? 'o' : 'e'); if (j.success) { $('#rF').value = ''; tabSistem(); } } catch (e) { toast(e.message, 'e'); } }
+async function simpanRah() { try { const j = await api('simpanRahasia', { FONNTE_TOKEN: $('#rF').value, GOOGLE_CLIENT_ID: $('#rG').value }); toast(j.message, j.success ? 'o' : 'e'); if (j.success) { $n('#rF').value = ''; tabSistem(); } } catch (e) { toast(e.message, 'e'); } }
 async function uji(k) { const t = prompt(k === 'wa' ? 'Nomor WhatsApp tujuan uji:' : 'Email tujuan uji:'); if (!t) return; try { const j = await api('ujiKirim', { kanal: k, tujuan: t }); toast(j.message, j.success ? 'o' : 'e'); } catch (e) { toast(e.message, 'e'); } }
-async function simpanPeng() { try { const j = await api('simpanPengaturan', { nama_lembaga: $('#pL').value, harga_acuan_kg: $('#pH').value }); toast(j.message, j.success ? 'o' : 'e'); if (j.success) muatBoot(true); } catch (e) { toast(e.message, 'e'); } }
 async function hapusDummy() { const k = prompt('Ketik HAPUS untuk menghapus seluruh data simulasi:'); if (k !== 'HAPUS') return; try { const j = await api('hapusDummy', { konfirmasi: k }); toast(j.message, j.success ? 'o' : 'e'); if (j.success) { S.dash = null; S.pes = null; muatBoot(true); } } catch (e) { toast(e.message, 'e'); } }
 
 async function tabPengguna() {
-  $('#panel').innerHTML = '<h1 style="font-size:24px;margin:0 0 12px">Pengguna & Peran</h1><div class="card pad" style="margin-bottom:12px"><div class="fgrid c2"><input id="uE" placeholder="email@gmail.com"><input id="uN" placeholder="Nama"></div><div style="display:flex;gap:8px;margin-top:10px"><select id="uR" style="max-width:220px"><option value="verifikator">Panitia / Verifikator</option><option value="superadmin">Pejabat Lelang / Superadmin</option></select><button class="btn btn-s" onclick="simpanUser()">Tambah / Perbarui</button></div></div><div class="card"><div class="tblwrap" id="tblU"></div></div>';
-  try { const j = await api('daftarPengguna'); if (j.success) $('#tblU').innerHTML = `<table class="t"><thead><tr><th>Email</th><th>Nama</th><th>Peran</th><th>Aktif</th><th>Login terakhir</th></tr></thead><tbody>${j.data.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.nama)}</td><td>${esc(u.role)}</td><td>${boolSheet(u.aktif) ? '✔' : '—'}</td><td>${tgl(u.login_terakhir, 1)}</td></tr>`).join('')}</tbody></table>`; } catch (e) { toast(e.message, 'e'); }
+  $n('#panel').innerHTML = '<h1 style="font-size:24px;margin:0 0 12px">Pengguna & Peran</h1><div class="card pad" style="margin-bottom:12px"><div class="fgrid c2"><input id="uE" placeholder="email@gmail.com"><input id="uN" placeholder="Nama"></div><div style="display:flex;gap:8px;margin-top:10px"><select id="uR" style="max-width:220px"><option value="verifikator">Panitia / Verifikator</option><option value="superadmin">Pejabat Lelang / Superadmin</option></select><button class="btn btn-s" onclick="simpanUser()">Tambah / Perbarui</button></div></div><div class="card"><div class="tblwrap" id="tblU"></div></div>';
+  try { const j = await api('daftarPengguna'); if (j.success) $n('#tblU').innerHTML = `<table class="t"><thead><tr><th>Email</th><th>Nama</th><th>Peran</th><th>Aktif</th><th>Login terakhir</th></tr></thead><tbody>${j.data.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.nama)}</td><td>${esc(u.role)}</td><td>${boolSheet(u.aktif) ? '✔' : '—'}</td><td>${tgl(u.login_terakhir, 1)}</td></tr>`).join('')}</tbody></table>`; } catch (e) { toast(e.message, 'e'); }
 }
 async function simpanUser() { try { const j = await api('simpanPengguna', { email: $('#uE').value, nama: $('#uN').value, role: $('#uR').value }); toast(j.message, j.success ? 'o' : 'e'); if (j.success) tabPengguna(); } catch (e) { toast(e.message, 'e'); } }

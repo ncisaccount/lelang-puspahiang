@@ -3,7 +3,10 @@
 const GAS_URL = (window.APP_CONFIG || {}).GAS_URL;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-const S = { boot: null, sesi: null, filter: { wil: '', status: '', max: '', q: '' }, pilih: [], dash: null, tab: 'ringkas' };
+// $n: elemen cadangan bila target sudah hilang (mis. pengguna pindah menu saat data masih dimuat) → tidak error
+const $n = (s, r) => $(s, r) || document.createElement('div');
+const H = (s, html) => { const e = $(s); if (e) e.innerHTML = html; return e; };
+const S = { cms: {}, seq: 0, up: { items: [], multi: false, tipe: 'katalog', busy: 0 }, boot: null, sesi: null, filter: { wil: '', status: '', max: '', q: '' }, pilih: [], dash: null, tab: 'ringkas' };
 
 // ---------- util ----------
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +76,7 @@ async function muatBoot(paksa) {
       const baru = j.data; baru._t = Date.now();
       const beda = !S.boot || JSON.stringify(Object.assign({}, S.boot, { _t: 0, waktuServer: 0 })) !== JSON.stringify(Object.assign({}, baru, { _t: 0, waktuServer: 0 }));
       S.boot = baru; ls.set('lp_boot', JSON.stringify(baru));
-      if (beda) { isiChrome(); if (S.route === '/' || S.route === '/daftar') render(); }
+      if (beda) { isiChrome(); if (['/', '/daftar', '/lot'].indexOf(S.route) >= 0) render(); }
     }
   } catch (e) { if (!S.boot) toast(e.message, 'e'); }
 }
@@ -100,7 +103,8 @@ function go(path, anchor) {
 }
 function rute() {
   const p = (location.hash || '#/').slice(1) || '/';
-  S.route = ['/', '/daftar', '/status', '/panitia'].indexOf(p) >= 0 ? p : '/';
+  if (p.indexOf('/lot/') === 0) { S.route = '/lot'; S.kode = decodeURIComponent(p.slice(5)); }
+  else S.route = ['/', '/daftar', '/status', '/panitia'].indexOf(p) >= 0 ? p : '/';
   $$('.menu a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === S.route));
   render();
   if (S._anchor) { const el = document.getElementById(S._anchor); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 30); S._anchor = null; } else window.scrollTo(0, 0);
@@ -109,7 +113,7 @@ function render() {
   const v = $('#view');
   if (S.route !== '/panitia') stopPoll();
   if (!S.boot && S.route !== '/panitia') { v.innerHTML = '<div class="wrap" style="padding:40px 1rem"><div class="skel" style="height:320px"></div><div class="grid g3" style="margin-top:16px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>'; return; }
-  ({ '/': renderBeranda, '/daftar': renderDaftar, '/status': renderStatus, '/panitia': renderPanitia })[S.route]();
+  ({ '/': renderBeranda, '/daftar': renderDaftar, '/status': renderStatus, '/panitia': renderPanitia, '/lot': renderLot })[S.route]();
   $('#footer').classList.toggle('hide', S.route === '/panitia' && !!S.sesi);
 }
 

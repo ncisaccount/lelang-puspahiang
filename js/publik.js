@@ -10,20 +10,20 @@ function lotFiltered() {
 }
 
 function kartuLot(l) {
-  const img = thumb(l.gambar_id, 700), siap = l.status_lot === 'Tersedia', pilih = S.pilih.indexOf(l.kode_lot) >= 0;
-  return `<article class="card lot"><div class="media">${img ? `<img loading="lazy" decoding="async" src="${img}" alt="${esc(l.nama_kebun)}" onerror="this.remove()">` : ''}
+  const img = thumb((l.galeri && l.galeri[0]) || l.gambar_id, 700), siap = l.status_lot === 'Tersedia', pilih = S.pilih.indexOf(l.kode_lot) >= 0;
+  return `<article class="card lot"><div class="media" style="cursor:pointer" onclick="go('/lot/${esc(l.kode_lot)}')">${img ? `<img loading="lazy" decoding="async" src="${img}" alt="${esc(l.nama_kebun)}" onerror="this.remove()">` : ''}
     <span class="chip">${badgeLot(l.status_lot)}</span><span class="cnt">${num(l.jumlah_pohon)} Pohon</span><span class="code">${esc(l.kode_lot)}</span></div>
     <div class="body"><div class="loc">${esc(l.lokasi_blok)}</div><h3>${esc(l.nama_kebun)}</h3>
     <div class="spec"><div>Luas<b>${num(l.luas_area)} Ha</b></div><div>Pohon<b>${num(l.jumlah_pohon)}</b></div><div>Est. Panen<b>${num(l.estimasi_panen_kg)} Kg</b></div></div>
     <div class="foot"><div><div class="sm mut">NILAI LIMIT</div><div class="money">${rp(l.nilai_limit)}</div></div></div>
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g sm" style="flex:1" onclick="detailLot('${esc(l.kode_lot)}')">Detail & Simulasi</button>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g sm" style="flex:1" onclick="go('/lot/${esc(l.kode_lot)}')">Detail & Foto</button>
     ${siap ? `<button class="btn btn-p sm" style="flex:1" onclick="pilihLot('${esc(l.kode_lot)}')">${pilih ? '✓ Terpilih' : 'Ajukan Minat'}</button>` : `<button class="btn btn-g sm" disabled style="flex:1">${esc(l.status_lot)}</button>`}</div></div></article>`;
 }
 
 function isiKatalog() {
   const arr = lotFiltered();
-  $('#katalogGrid').innerHTML = arr.length ? arr.map(kartuLot).join('') : '<div class="card pad mut" style="grid-column:1/-1;text-align:center">Tidak ada lot yang sesuai filter.</div>';
-  $('#katalogN').textContent = arr.length + ' lot ditemukan';
+  $n('#katalogGrid').innerHTML = arr.length ? arr.map(kartuLot).join('') : '<div class="card pad mut" style="grid-column:1/-1;text-align:center">Tidak ada lot yang sesuai filter.</div>';
+  $n('#katalogN').textContent = arr.length + ' lot ditemukan';
 }
 function setFilter(k, v) { S.filter[k] = v; isiKatalog(); }
 function pilihLot(kode) {
@@ -34,7 +34,7 @@ function pilihLot(kode) {
 function renderBeranda() {
   const b = S.boot, h = b.hero || {}, st = b.statistik || {}, p = b.pengaturan || {}, pr = b.profil || {};
   const wil = b.wilayah || [], lots = b.katalog || [];
-  $('#view').innerHTML = `
+  $n('#view').innerHTML = `
   <section class="hero"><div class="wrap">
     <span class="tag">📣 ${esc(p.musim || 'Musim Panen')} · ${esc(p.sk_panitia || '')}</span>
     <h1>${esc(h.judul || 'Portal Resmi Lelang Kebun Manggis')}</h1><p>${esc(h.subjudul || '')}</p>
@@ -70,7 +70,7 @@ function renderBeranda() {
     <div class="card pad"><div class="eyebrow">Tata tertib</div><h3 style="margin:4px 0 8px">Ketentuan Peserta</h3>${(b.tataTertib || []).slice(0, 4).map(t => `<div style="margin-bottom:8px"><b class="sm">${esc(t.judul_poin)}</b><div class="sm mut">${esc(t.isi_aturan)}</div></div>`).join('')}</div></div></section>
 
   <section class="sec" id="berita" style="padding-top:0"><div class="wrap split"><div><div class="sec-h"><div><div class="eyebrow">Publikasi terkini</div><h2>Berita Acara & Pengumuman</h2></div></div>
-    <div class="grid g2">${(b.berita || []).map(n => `<article class="card pad"><div class="sm mut">${tgl(n.tanggal)}</div><h3 style="font-size:16px;margin:4px 0 6px">${esc(n.judul)}</h3><p class="sm mut" style="margin:0">${esc(n.ringkasan)}</p></article>`).join('') || '<div class="mut">Belum ada pengumuman.</div>'}</div></div>
+    <div class="grid g2">${(b.berita || []).map(n => `<article class="card ${n.gambar_id ? '' : 'pad'}">${n.gambar_id ? `<img loading="lazy" src="${thumb(n.gambar_id, 600)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover" onerror="this.remove()"><div class="pad" style="padding:1rem">` : ''}<div class="sm mut">${tgl(n.tanggal)}</div><h3 style="font-size:16px;margin:4px 0 6px">${esc(n.judul)}</h3><p class="sm mut" style="margin:0">${esc(n.ringkasan)}</p>${n.gambar_id ? '</div>' : ''}</article>`).join('') || '<div class="mut">Belum ada pengumuman.</div>'}</div></div>
     <aside class="card pad" style="align-self:start"><div class="eyebrow">Layanan mandiri</div><h3 style="margin:4px 0 8px">Lacak Status Pendaftaran Lelang</h3><div class="field"><input id="qMini" placeholder="LLG-2026-08492 atau email" onkeydown="if(event.key==='Enter')cekMini()"></div><button class="btn btn-s" style="margin-top:8px;width:100%" onclick="cekMini()">Cek Status</button></aside></div></section>`;
   isiKatalog(); hitungKalkulator();
 }
@@ -78,33 +78,66 @@ function cekMini() { S.qStatus = $('#qMini').value; go('/status'); }
 
 function hitungKalkulator() {
   const kg = +$('#cKg').value || 0, h = +$('#cHarga').value || 0, lim = +$('#cLimit').value || 0, kotor = kg * h, margin = kotor - lim, pct = lim ? margin / lim * 100 : 0;
-  $('#cHasil').innerHTML = `<div class="grid g3"><div><div class="lbl">Pendapatan kotor</div><div class="big tnum">${rp(kotor)}</div></div><div><div class="lbl">Nilai limit</div><div class="big tnum" style="color:#fff">${rp(lim)}</div></div><div><div class="lbl">Potensi margin</div><div class="big tnum" style="color:${margin >= 0 ? '#4ADE80' : '#F87171'}">${rp(margin)} <span style="font-size:13px">(${pct.toFixed(1)}%)</span></div></div></div><div class="sm" style="color:#94a3b8;margin-top:8px">*Belum memperhitungkan biaya operasional pemanenan dan transportasi.</div>`;
+  $n('#cHasil').innerHTML = `<div class="grid g3"><div><div class="lbl">Pendapatan kotor</div><div class="big tnum">${rp(kotor)}</div></div><div><div class="lbl">Nilai limit</div><div class="big tnum" style="color:#fff">${rp(lim)}</div></div><div><div class="lbl">Potensi margin</div><div class="big tnum" style="color:${margin >= 0 ? '#4ADE80' : '#F87171'}">${rp(margin)} <span style="font-size:13px">(${pct.toFixed(1)}%)</span></div></div></div><div class="sm" style="color:#94a3b8;margin-top:8px">*Belum memperhitungkan biaya operasional pemanenan dan transportasi.</div>`;
 }
 
-function detailLot(kode) {
-  const l = S.boot.katalog.find(x => x.kode_lot === kode); if (!l) return;
-  const harga = Number(S.boot.pengaturan.harga_acuan_kg) || 15000;
-  modal(`<div class="mh"><div><div class="eyebrow">${esc(l.kode_lot)} · ${esc(l.lokasi_blok)}</div><h3>${esc(l.nama_kebun)}</h3></div><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div>
-  <p class="mut">${esc(l.deskripsi)}</p><div class="spec"><div>Luas<b>${num(l.luas_area)} Ha</b></div><div>Pohon Produktif<b>${num(l.jumlah_pohon)}</b></div><div>Est. Panen<b>${num(l.estimasi_panen_kg)} Kg</b></div></div>
-  <div class="sm mut">Masa kelola: ${esc(l.masa_kelola)}</div><div class="money" style="margin:6px 0 12px">${rp(l.nilai_limit)} <span class="sm mut">nilai limit</span></div>
-  <div class="card pad"><b>Simulasi margin</b><div class="field" style="margin:8px 0"><label>Harga jual per Kg (Rp)</label><input id="mHarga" type="number" inputmode="numeric" value="${harga}" oninput="simLot(${Number(l.estimasi_panen_kg)},${Number(l.nilai_limit)})"></div><div id="mRes"></div></div>
-  <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn btn-g" onclick="tutupModal()">Tutup</button>${l.status_lot === 'Tersedia' ? `<button class="btn btn-p" onclick="tutupModal();pilihLot('${esc(l.kode_lot)}')">Ajukan Minat</button>` : ''}</div>`);
-  simLot(Number(l.estimasi_panen_kg), Number(l.nilai_limit));
+function detailLot(kode) { go('/lot/' + kode); }
+
+// ---------- Halaman detail lot (galeri foto + info) ----------
+function renderLot() {
+  const b = S.boot, l = (b.katalog || []).find(x => x.kode_lot === S.kode), v = $('#view');
+  if (!l) { v.innerHTML = '<div class="wrap sec"><div class="note bad">Lot tidak ditemukan atau sudah tidak ditayangkan.</div><p><button class="btn btn-s" onclick="go(\'/\')">← Kembali ke beranda</button></p></div>'; return; }
+  const p = b.pengaturan || {}, g = b.gelombang, k = b.kontak || {}, pr = b.profil || {}, gal = l.galeri || [], persen = Number(p.persen_jaminan) || 20;
+  const siap = l.status_lot === 'Tersedia' && !!g, harga = Number(p.harga_acuan_kg) || 15000;
+  S.gal = { list: gal, i: 0 };
+  const dl = (a, c) => `<div class="dl"><b>${a}</b><div>${c}</div></div>`;
+  v.innerHTML = `<div class="wrap" style="padding-top:20px;padding-bottom:20px"><div class="lot-d">
+  <div><div class="gal"><div class="gmain" onclick="lightbox()">${gal.length ? `<img id="gImg" src="${thumb(gal[0], 1400)}" alt="${esc(l.nama_kebun)}" onerror="this.style.visibility='hidden'">` : '<div class="gempty">🌿<br>Belum ada foto kebun</div>'}
+    ${gal.length > 1 ? `<button class="gnav prev" aria-label="Foto sebelumnya" onclick="event.stopPropagation();galGeser(-1)">‹</button><button class="gnav next" aria-label="Foto berikutnya" onclick="event.stopPropagation();galGeser(1)">›</button>` : ''}
+    ${gal.length ? `<span class="gcount" id="gCount">1 / ${gal.length}</span>` : ''}
+    ${gal.length > 1 ? `<div class="gthumbs">${gal.map((id, i) => `<button type="button" class="gt ${i === 0 ? 'on' : ''}" aria-label="Foto ${i + 1}" onclick="event.stopPropagation();galPilih(${i})"><img loading="lazy" src="${thumb(id, 240)}" alt=""></button>`).join('')}</div>` : ''}</div></div></div>
+  <div><nav class="crumb"><a onclick="go('/')">Beranda</a> › <a onclick="go('/','katalog')">Katalog</a> › <span>${esc(l.nama_kebun)}</span></nav>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin:-4px 0 6px"><button class="iconbtn" aria-label="Salin tautan lot" title="Salin tautan" onclick="salin(location.href)">🔗</button></div>
+    <div class="eyebrow">${esc(l.lokasi_blok)}</div><h1 style="font-size:26px;line-height:34px;font-weight:600;margin:4px 0 16px">${esc(l.nama_kebun)}</h1>
+    <div class="dls">${dl('Nilai Limit', `<span class="money">${rp(l.nilai_limit)}</span>`)}${dl('Uang Jaminan (' + persen + '%)', `<span class="money">${rp(l.nilai_limit * persen / 100)}</span>`)}
+      ${dl('Penyelenggara', esc(p.nama_lembaga || ''))}${dl('Batas Akhir Penawaran', g && g.tutup ? tgl(g.tutup, 1) + ' WIB' : 'Pendaftaran ditutup')}
+      ${dl('Cara Penawaran', esc(p.cara_penawaran || 'OPEN BIDDING'))}${dl('Status Lot', badgeLot(l.status_lot).replace('background:rgba(255,255,255,.9)', ''))}
+      ${dl('Kode Lot', esc(l.kode_lot))}${dl('Masa Kelola', esc(l.masa_kelola || '-'))}</div>
+    <button class="btn btn-s" style="width:100%;margin-top:18px;border-radius:8px;min-height:46px;font-size:15px;letter-spacing:.04em" ${siap ? '' : 'disabled'} onclick="ikuti('${esc(l.kode_lot)}')">${siap ? 'IKUTI LELANG' : (l.status_lot !== 'Tersedia' ? esc(l.status_lot).toUpperCase() : 'PENDAFTARAN DITUTUP')}</button>
+    <div class="tabs" role="tablist"><button class="on" onclick="lotTab(0,this)">Uraian</button><button onclick="lotTab(1,this)">Spesifikasi & Simulasi</button><button onclick="lotTab(2,this)">Info Penyelenggara</button></div></div></div>
+  <div class="card pad" style="margin-top:20px;background:var(--subtle)"><div class="lotp">
+   <div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${dl('Jenis Objek', 'Hak garap panen kebun manggis')}${dl('Lokasi', esc(l.lokasi_blok))}${dl('Luas', num(l.luas_area) + ' Ha')}${dl('Uraian', esc(l.deskripsi || '-'))}</div></div>
+   <div class="lotp hide"><div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">${dl('Pohon produktif', num(l.jumlah_pohon))}${dl('Estimasi panen', num(l.estimasi_panen_kg) + ' Kg')}${dl('Luas', num(l.luas_area) + ' Ha')}${dl('Nilai limit per Kg', rp(l.estimasi_panen_kg ? l.nilai_limit / l.estimasi_panen_kg : 0))}</div>
+     <div class="card pad" style="margin-top:14px;max-width:460px"><b>Simulasi margin</b><div class="field" style="margin:8px 0"><label for="mHarga">Harga jual per Kg (Rp)</label><input id="mHarga" type="number" inputmode="numeric" value="${harga}" oninput="simLot(${Number(l.estimasi_panen_kg) || 0},${Number(l.nilai_limit) || 0})"></div><div id="mRes"></div></div></div>
+   <div class="lotp hide"><div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${dl('Penyelenggara', esc(pr.judul || p.nama_lembaga || ''))}${dl('Dasar penugasan', esc(p.sk_panitia || '-'))}${dl('Alamat sekretariat', esc(k.alamat || '-'))}${dl('Kontak', esc([k.telepon, k.email].filter(Boolean).join(' · ') || '-') + (k.no_wa_admin ? `<br><a target="_blank" rel="noopener" href="https://wa.me/${esc(k.no_wa_admin)}">Hubungi via WhatsApp</a>` : ''))}</div></div></div></div>`;
+  simLot(Number(l.estimasi_panen_kg) || 0, Number(l.nilai_limit) || 0);
+}
+function ikuti(kode) { if (S.pilih.indexOf(kode) < 0) S.pilih.push(kode); go('/daftar'); }
+function lotTab(i, btn) { $$('.tabs button').forEach(b => b.classList.toggle('on', b === btn)); $$('.lotp').forEach((p, j) => p.classList.toggle('hide', j !== i)); }
+function galPilih(i) {
+  const G = S.gal; if (!G || !G.list.length) return; G.i = (i + G.list.length) % G.list.length;
+  const im = $('#gImg'); if (im) im.src = thumb(G.list[G.i], 1400);
+  $$('.gt').forEach((b, j) => b.classList.toggle('on', j === G.i)); const c = $('#gCount'); if (c) c.textContent = (G.i + 1) + ' / ' + G.list.length;
+}
+function galGeser(d) { galPilih((S.gal ? S.gal.i : 0) + d); }
+function lightbox() {
+  const G = S.gal; if (!G || !G.list.length) return;
+  modal(`<div class="mh"><span class="sm mut">Foto ${G.i + 1} dari ${G.list.length}</span><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div><img src="${thumb(G.list[G.i], 2000)}" alt="" style="width:100%;max-height:78vh;object-fit:contain;border-radius:10px;background:#000">`, true);
 }
 function simLot(kg, lim) {
-  const h = +$('#mHarga').value || 0, k = kg * h, m = k - lim;
-  $('#mRes').innerHTML = `<div class="sm">Pendapatan kotor: <b class="tnum">${rp(k)}</b></div><div class="sm">Selisih vs nilai limit: <b class="tnum" style="color:${m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${rp(m)} (${lim ? (m / lim * 100).toFixed(1) : 0}%)</b></div>`;
+  const h = +$n('#mHarga').value || 0, k = kg * h, m = k - lim;
+  $n('#mRes').innerHTML = `<div class="sm">Pendapatan kotor: <b class="tnum">${rp(k)}</b></div><div class="sm">Selisih vs nilai limit: <b class="tnum" style="color:${m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${rp(m)} (${lim ? (m / lim * 100).toFixed(1) : 0}%)</b></div>`;
 }
 
 // ---------- Pendaftaran ----------
 function renderDaftar() {
   const b = S.boot, g = b.gelombang, lots = (b.katalog || []).filter(l => l.status_lot === 'Tersedia');
-  if (!g) { $('#view').innerHTML = '<div class="wrap sec"><div class="note bad"><b>Pendaftaran lelang saat ini sedang DITUTUP.</b><br>Pantau pengumuman resmi untuk gelombang berikutnya.</div></div>'; return; }
+  if (!g) { $n('#view').innerHTML = '<div class="wrap sec"><div class="note bad"><b>Pendaftaran lelang saat ini sedang DITUTUP.</b><br>Pantau pengumuman resmi untuk gelombang berikutnya.</div></div>'; return; }
   const extra = (b.formSchema || []).filter(f => ['Nama Lengkap', 'NIK', 'No. WhatsApp', 'Alamat Email', 'Estimasi Rencana Tawaran'].indexOf(f.label) < 0);
-  $('#view').innerHTML = `<div class="wrap sec"><div class="eyebrow">${esc(g.nama)}</div><h1 style="font-size:30px;margin:4px 0 6px">Formulir Pendaftaran Peserta Lelang</h1>
+  $n('#view').innerHTML = `<div class="wrap sec"><div class="eyebrow">${esc(g.nama)}</div><h1 style="font-size:30px;margin:4px 0 6px">Formulir Pendaftaran Peserta Lelang</h1>
   <div class="note" style="margin:12px 0"><b>Kemudahan pendaftaran awal:</b> TIDAK ADA kewajiban unggah dokumen maupun bukti setor uang jaminan. Instruksi jaminan disampaikan panitia setelah verifikasi.</div>
   <form id="fDaftar" onsubmit="kirimDaftar(event)" novalidate><div class="split"><div class="grid" style="gap:1.25rem">
-  <div class="card pad"><div class="eyebrow">Tahap 1 dari 2</div><h3 style="margin:2px 0 10px">Pilih Lot Kebun yang Diikuti</h3><div class="pick">${lots.map(l => `<label class="${S.pilih.indexOf(l.kode_lot) >= 0 ? 'on' : ''}"><input type="checkbox" name="lot" value="${esc(l.kode_lot)}" ${S.pilih.indexOf(l.kode_lot) >= 0 ? 'checked' : ''} onchange="this.closest('label').classList.toggle('on',this.checked)"><div class="ph"></div><div class="in"><b class="sm">${esc(l.kode_lot)}</b> · ${esc(l.nama_kebun)}<div class="sm mut">${num(l.jumlah_pohon)} pohon · ${num(l.estimasi_panen_kg)} Kg</div><div class="sm"><b class="tnum" style="color:var(--sky)">${rp(l.nilai_limit)}</b></div></div></label>`).join('')}</div></div>
+  <div class="card pad"><div class="eyebrow">Tahap 1 dari 2</div><h3 style="margin:2px 0 10px">Pilih Lot Kebun yang Diikuti</h3><div class="pick">${lots.map(l => `<label class="${S.pilih.indexOf(l.kode_lot) >= 0 ? 'on' : ''}"><input type="checkbox" name="lot" value="${esc(l.kode_lot)}" ${S.pilih.indexOf(l.kode_lot) >= 0 ? 'checked' : ''} onchange="this.closest('label').classList.toggle('on',this.checked)"><div class="ph">${(l.galeri && l.galeri[0]) ? `<img loading="lazy" src="${thumb(l.galeri[0], 400)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">` : ''}</div><div class="in"><b class="sm">${esc(l.kode_lot)}</b> · ${esc(l.nama_kebun)}<div class="sm mut">${num(l.jumlah_pohon)} pohon · ${num(l.estimasi_panen_kg)} Kg</div><div class="sm"><b class="tnum" style="color:var(--sky)">${rp(l.nilai_limit)}</b></div></div></label>`).join('')}</div></div>
   <div class="card pad"><div class="eyebrow">Tahap 2 dari 2</div><h3 style="margin:2px 0 10px">Identitas & Profil Calon Peserta</h3><div class="fgrid c2">
     <div class="field"><label>Nama Lengkap / Perusahaan *</label><input name="nama" required maxlength="120" autocomplete="name" placeholder="Bambang Suryono / PT Agro Makmur"></div>
     <div class="field"><label>NIK (opsional, 16 digit)</label><input name="nik" inputmode="numeric" maxlength="16" placeholder="3206xxxxxxxxxxxx"></div>
@@ -139,7 +172,7 @@ async function kirimDaftar(e) {
     if (!j.success) { toast(j.message, 'e'); return; }
     const d = j.data; S.pilih = []; S.lastReg = { token: d.token, bukti: v('email') };
     api('kurasNotif').catch(() => { }); // fire-and-forget: kirim WA/Email segera
-    $('#hasilDaftar').innerHTML = `<div class="eyebrow">Status pengajuan</div><div class="note ok" style="margin:8px 0"><b>✔ Pendaftaran berhasil dikirim!</b></div>
+    $n('#hasilDaftar').innerHTML = `<div class="eyebrow">Status pengajuan</div><div class="note ok" style="margin:8px 0"><b>✔ Pendaftaran berhasil dikirim!</b></div>
     <div class="token"><div class="sm" style="color:#94a3b8">TOKEN PENDAFTARAN RESMI</div><b id="tokVal">${esc(d.token)}</b><div style="margin-top:8px"><button type="button" class="btn btn-p sm" onclick="salin('${esc(d.token)}')">Salin Token</button></div></div>
     <p class="sm mut" style="margin:10px 0">Notifikasi dikirim ke WhatsApp & ${esc(d.email_samar)}. Simpan token untuk cek status.</p>
     <button type="button" class="btn btn-s" style="width:100%" id="btnTT" onclick="unduhTT('${esc(d.token)}','${esc(v('email'))}',this)">⬇ Unduh Tanda Terima (PDF)</button>
@@ -161,7 +194,7 @@ async function unduhTT(token, bukti, btn) {
 
 // ---------- Cek status ----------
 function renderStatus() {
-  $('#view').innerHTML = `<div class="wrap sec" style="max-width:860px"><div class="eyebrow">Layanan mandiri transparan</div><h1 style="font-size:30px;margin:4px 0 12px">Cek Progres & Penetapan Peserta Lelang</h1>
+  $n('#view').innerHTML = `<div class="wrap sec" style="max-width:860px"><div class="eyebrow">Layanan mandiri transparan</div><h1 style="font-size:30px;margin:4px 0 12px">Cek Progres & Penetapan Peserta Lelang</h1>
   <div class="card pad"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="qStatus" style="flex:1;min-width:220px" placeholder="LLG-2026-08492 atau email pendaftaran" value="${esc(S.qStatus || '')}" onkeydown="if(event.key==='Enter')cekStatus()"><button class="btn btn-s" id="btnCek" onclick="cekStatus()">Periksa Status</button></div></div><div id="hasilStatus" style="margin-top:16px"></div></div>`;
   if (S.qStatus) { cekStatus(); S.qStatus = ''; }
 }
@@ -170,8 +203,8 @@ async function cekStatus() {
   btnBusy(btn, true, 'Mencari…');
   try {
     const j = await api('cekStatus', { q: q });
-    if (!j.success) { $('#hasilStatus').innerHTML = `<div class="note bad">${esc(j.message)}</div>`; return; }
-    $('#hasilStatus').innerHTML = j.data.map(p => `<div class="card pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(p.nama)}</b><div class="sm mut">Token: <b>${esc(p.token)}</b> · ${esc(p.email)} · ${tgl(p.tanggal_daftar, 1)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${badgeVerif(p.status_verifikasi)}${badgeTetap(p.status_penetapan)}</div></div>
+    if (!j.success) { $n('#hasilStatus').innerHTML = `<div class="note bad">${esc(j.message)}</div>`; return; }
+    $n('#hasilStatus').innerHTML = j.data.map(p => `<div class="card pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(p.nama)}</b><div class="sm mut">Token: <b>${esc(p.token)}</b> · ${esc(p.email)} · ${tgl(p.tanggal_daftar, 1)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${badgeVerif(p.status_verifikasi)}${badgeTetap(p.status_penetapan)}</div></div>
     <div class="grid g3" style="margin:12px 0"><div class="note"><div class="sm">LOT DIPILIH</div><b>${p.lot.map(esc).join(', ')}</b></div><div class="note"><div class="sm">LIMIT GABUNGAN</div><b class="tnum">${rp(p.limit_gabungan)}</b></div><div class="note"><div class="sm">STATUS AKHIR</div><b>${esc(p.status_penetapan)}</b></div></div>
     ${p.catatan ? `<div class="note warn"><b>Catatan Verifikator:</b> ${esc(p.catatan)}</div>` : ''}
     <div style="margin-top:10px"><button class="btn btn-g sm" onclick="tanyaTT('${esc(p.token)}')">⬇ Unduh Tanda Terima</button></div></div>`).join('');

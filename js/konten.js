@@ -98,9 +98,9 @@ const CMS_UI = {
   tata: { judul: 'Tata Tertib Lelang', info: 'Aturan yang tampil pada beranda (“Ketentuan Peserta”). Kategori bebas, mis. Syarat Peserta, Tata Cara, Ketentuan.',
     kolom: [['urutan', 'No'], ['kategori', 'Kategori'], ['judul_poin', 'Judul poin'], ['isi_aturan', 'Isi aturan'], ['aktif', 'Aktif', 'bool']],
     form: [{ k: 'kategori', l: 'Kategori', ph: 'Syarat Peserta / Tata Cara / Ketentuan' }, { k: 'judul_poin', l: 'Judul poin', req: 1 }, { k: 'isi_aturan', l: 'Isi aturan', t: 'area' }, { k: 'urutan', l: 'Nomor urut', t: 'num' }, { k: 'aktif', l: 'Tampilkan di portal', t: 'check', d: true }] },
-  galeri: { judul: 'Galeri Kegiatan Lelang', info: 'Foto berjalan (carousel) di beranda. Saat menambah, boleh memilih banyak foto sekaligus: tiap foto menjadi satu entri dengan keterangan yang sama.',
-    kolom: [['gambar_id', 'Foto', 'foto'], ['judul', 'Keterangan'], ['urutan', 'No'], ['aktif', 'Aktif', 'bool']],
-    form: [{ k: 'gambar_id', l: 'Foto kegiatan', t: 'fotos', tipe: 'berita' }, { k: 'judul', l: 'Keterangan foto (opsional)' }, { k: 'urutan', l: 'Nomor urut', t: 'num' }, { k: 'aktif', l: 'Tampilkan di portal', t: 'check', d: true }] },
+  galeri: { judul: 'Galeri Kegiatan Lelang', info: 'Nomor urut = baris galeri di beranda. Nomor GANJIL (1, 3, …) berjalan kanan → kiri, nomor GENAP (2, 4, …) berjalan kiri → kanan. Foto dengan nomor urut yang sama berada di baris yang sama; saat menambah, boleh memilih banyak foto sekaligus.',
+    kolom: [['gambar_id', 'Foto', 'foto'], ['judul', 'Keterangan'], ['urutan', 'Baris & arah', 'arah'], ['aktif', 'Aktif', 'bool']],
+    form: [{ k: 'urutan', l: 'Nomor urut (baris galeri)', t: 'num', req: 1 }, { k: 'gambar_id', l: 'Foto kegiatan', t: 'fotos', tipe: 'berita' }, { k: 'judul', l: 'Keterangan foto (opsional)' }, { k: 'aktif', l: 'Tampilkan di portal', t: 'check', d: true }] },
   hero: { judul: 'Banner Beranda (Hero)', info: 'Judul besar dan tombol di bagian paling atas beranda. Yang aktif dengan nomor urut terkecil dipakai.',
     kolom: [['judul', 'Judul'], ['subjudul', 'Sub-judul'], ['cta_label', 'Tombol'], ['aktif', 'Aktif', 'bool']],
     form: [{ k: 'judul', l: 'Judul', req: 1 }, { k: 'subjudul', l: 'Sub-judul', t: 'area' }, { k: 'cta_label', l: 'Teks tombol' }, { k: 'cta_link', l: 'Tautan tombol', ph: '#katalog' }, { k: 'urutan', l: 'Nomor urut', t: 'num' }, { k: 'aktif', l: 'Aktif', t: 'check', d: true }] },
@@ -131,6 +131,7 @@ async function tabCMS(e) {
 function selCMS(kind, v) {
   if (kind === 'tgl') return v ? tgl(v) : '—';
   if (kind === 'bool') return v ? '✔' : '—';
+  if (kind === 'arah') { const n = Number(v) || 0; return n ? `<b>Baris ${n}</b> <span class="mut sm">${n % 2 ? '← kanan ke kiri' : 'kiri ke kanan →'}</span>` : '<span class="mut">—</span>'; }
   if (kind === 'foto') return v ? `<img src="${thumb(v, 120)}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:6px;background:var(--subtle)" onerror="this.style.visibility='hidden'">` : '<span class="mut">—</span>';
   if (kind === 'status') return `<span class="badge ${v === 'terbit' ? 'b-ok' : 'b-wait'}">${esc(v)}</span>`;
   const t = String(v == null ? '' : v); return esc(t.length > 90 ? t.slice(0, 90) + '…' : t);
@@ -151,7 +152,7 @@ function campo(f, v) {
 function dlgCMS(e, id) {
   const u = CMS_UI[e], r = (S.cms[e] || []).find(x => x.id === id) || {};
   const hariIni = new Date().toISOString().slice(0, 10);
-  if (!id) { if (e === 'berita') r.tanggal = hariIni; if (e === 'form' && S.boot.gelombang) r.gelombang_id = S.boot.gelombang.id; if (e === 'template') r.kanal = 'wa'; }
+  if (!id) { if (e === 'berita') r.tanggal = hariIni; if (e === 'form' && S.boot.gelombang) r.gelombang_id = S.boot.gelombang.id; if (e === 'template') r.kanal = 'wa'; if (e === 'galeri') r.urutan = (S.cms.galeri || []).reduce((m, x) => Math.max(m, Number(x.urutan) || 0), 0) + 1; }
   S.cmsEdit = id || '';
   upInit([], false, 'berita');
   modal(`<div class="mh"><h3>${id ? 'Ubah' : 'Tambah'} — ${u.judul}</h3><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div><div class="fgrid c2">${u.form.map(f => campo(f, r[f.k])).join('')}</div>

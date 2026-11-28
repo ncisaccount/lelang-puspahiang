@@ -243,16 +243,12 @@ function bagianBawah(b) {
     ${tt.length ? '<button type="button" class="acc-all" id="tataBtn" onclick="tataSemua()">Lihat Semua Tata Tertib</button>' : ''}</div>`;
 
   const bs = b.berita || [], big = bs[0], kecil = bs.slice(1, 5);
-  const gal = b.galeri || [];
-  const galeri = gal.length ? `<div class="gl"><div class="gl-h">GALERI KEGIATAN LELANG</div><div class="gl-w"><button type="button" class="gl-nav l" aria-label="Foto sebelumnya" onclick="glGeser(-1)">‹</button>
-    <div class="gl-v" id="glV"><div class="gl-t" id="glT">${gal.map((g, i) => `<button type="button" class="gl-i" aria-label="${esc(g.judul || 'Foto kegiatan ' + (i + 1))}" onclick="glBuka(${i})"><img loading="lazy" decoding="async" src="${thumb(g.gambar_id, 480)}" alt="${esc(g.judul || '')}" onerror="this.style.visibility='hidden'"></button>`).join('')}</div></div>
-    <button type="button" class="gl-nav r" aria-label="Foto berikutnya" onclick="glGeser(1)">›</button></div><div class="gl-d" id="glD"></div></div>` : '';
   const berita = `<section class="sec" id="berita" style="padding-top:0"><div class="wrap split"><div><div class="sec-h"><div><div class="eyebrow">Publikasi terkini</div><h2>Berita Acara & Pengumuman</h2></div></div>
-    ${bs.length ? `<div class="nwgrid">${kartuBerita(big, true)}<div class="nw-side">${kecil.length ? `<div class="nw-cards">${kecil.map(n => kartuBerita(n)).join('')}</div>` : ''}${galeri}</div></div>` : `<div class="card pad mut">Belum ada pengumuman.</div>${galeri ? '<div style="margin-top:16px">' + galeri + '</div>' : ''}`}</div>
+    ${bs.length ? `<div class="nwgrid">${kartuBerita(big, true)}<div class="nw-side">${kecil.length ? `<div class="nw-cards">${kecil.map(n => kartuBerita(n)).join('')}</div>` : ''}</div></div>` : `<div class="card pad mut">Belum ada pengumuman.</div>`}</div>
     <aside class="card pad stat" style="align-self:start"><span class="stat-ic">${ico('search')}</span><div class="eyebrow">Layanan mandiri</div><h3 style="margin:4px 0 12px;max-width:85%">Lacak Status Pendaftaran Lelang</h3>
     <div class="sinput">${ico('search')}<input id="qMini" aria-label="Token atau email pendaftaran" placeholder="LLG-2026-08492 atau email" onkeydown="if(event.key==='Enter')cekMini()"></div>
     <button type="button" class="btn btn-s sbtn" onclick="cekMini()">Cek Status</button></aside></div></section>`;
-  return `<section class="sec" style="padding-top:0"><div class="wrap grid g3">${tim}${capaian}${tata}</div></section>${berita}`;
+  return `<section class="sec" style="padding-top:0"><div class="wrap grid g3">${tim}${capaian}${tata}</div></section>${berita}${galeriSection(b)}`;
 }
 
 function kartuBerita(n, besar) {
@@ -279,45 +275,74 @@ function tataSemua() {
   btn.textContent = buka ? 'Ringkas Tata Tertib' : 'Lihat Semua Tata Tertib';
 }
 
-// ---------- Galeri berjalan (kanan → kiri, geser manual, titik indikator) ----------
+// ---------- Galeri Kegiatan: satu baris (lane) per nomor urut; ganjil ← kanan ke kiri, genap kiri ke kanan → ----------
+function galeriLanes(b) {
+  const g = (b.galeri || []).map((x, i) => Object.assign({ _i: i }, x)), m = {};
+  g.forEach(x => { const k = Number(x.urutan) || 0; (m[k] = m[k] || []).push(x); });
+  return Object.keys(m).map(Number).sort((a, c) => a - c).map((k, idx) => ({ no: k || idx + 1, items: m[k] }));
+}
+function galeriSection(b) {
+  const lanes = galeriLanes(b); if (!lanes.length) return '';
+  return `<section class="sec gsec" id="galeri" style="padding-top:0"><div class="wrap"><div class="sec-h"><div><div class="eyebrow">Dokumentasi</div><h2>Galeri Kegiatan Lelang</h2></div></div>
+  ${lanes.map((L, li) => { const rtl = L.no % 2 === 1; return `<div class="gl gl-lane" data-lane="${li}" data-dir="${rtl ? 'rtl' : 'ltr'}">
+    <div class="gl-lh"><b>Galeri ${L.no}</b><span class="sm mut">${rtl ? '← bergerak ke kiri' : 'bergerak ke kanan →'}</span></div>
+    <div class="gl-w"><button type="button" class="gl-nav l" aria-label="Geser galeri ${L.no} ke kiri" onclick="glGeser(${li},-1)">‹</button>
+    <div class="gl-v"><div class="gl-t">${L.items.map(g => `<button type="button" class="gl-i" aria-label="${esc(g.judul || 'Foto kegiatan')}" onclick="glBuka(${g._i})"><img loading="lazy" decoding="async" src="${thumb(g.gambar_id, 520)}" alt="${esc(g.judul || '')}" onerror="this.style.visibility='hidden'">${g.judul ? `<span class="gl-c">${esc(g.judul)}</span>` : ''}</button>`).join('')}</div></div>
+    <button type="button" class="gl-nav r" aria-label="Geser galeri ${L.no} ke kanan" onclick="glGeser(${li},1)">›</button></div><div class="gl-d"></div></div>`; }).join('')}</div></section>`;
+}
 function initGaleri() {
-  const v = $('#glV'), t = $('#glT'); if (!v || !t) return;
-  const items = Array.from(t.children), n = items.length; if (!n) return;
-  const gap = 12, w = items[0].offsetWidth + gap, setW = n * w;
-  if (!w || w <= gap) return;
-  const copies = Math.max(2, Math.ceil(v.clientWidth * 2 / setW) + 1);
-  for (let c = 1; c < copies; c++) items.forEach(i => t.appendChild(i.cloneNode(true)));
-  const dots = n <= 10 ? n : 10;
-  H('#glD', Array.from({ length: dots }, (_, k) => `<button type="button" class="gl-dot" aria-label="Ke foto ${k + 1}" onclick="glKe(${k})"></button>`).join(''));
-  const st = S.gl = { v: v, n: n, w: w, setW: setW, dots: dots, pause: 0, aktif: -1 };
+  S.gls = [];
+  const lanes = $$('.gl-lane'); if (!lanes.length) return;
   const kurang = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pos = 0, last = performance.now(), cek = 0;
-  const jeda = ms => { st.pause = performance.now() + ms; };
-  v.addEventListener('pointerenter', () => { st.pause = Infinity; });
-  v.addEventListener('pointerleave', () => jeda(500));
-  v.addEventListener('touchstart', () => { st.pause = Infinity; }, { passive: true });
-  v.addEventListener('touchend', () => jeda(3000), { passive: true });
-  v.addEventListener('wheel', () => jeda(2500), { passive: true });
+  lanes.forEach(el => {
+    const li = +el.dataset.lane, v = $('.gl-v', el), t = $('.gl-t', el), items = Array.from(t.children), n = items.length;
+    if (!n) return;
+    const gap = 12, w = items[0].offsetWidth + gap, setW = n * w; if (w <= gap) return;
+    const copies = Math.max(3, Math.ceil(v.clientWidth / setW) + 2);
+    for (let c = 1; c < copies; c++) items.forEach(i => t.appendChild(i.cloneNode(true)));
+    const dots = n <= 10 ? n : 10;
+    $n('.gl-d', el).innerHTML = Array.from({ length: dots }, (_, k) => `<button type="button" class="gl-dot" aria-label="Ke foto ${k + 1}" onclick="glKe(${li},${k})"></button>`).join('');
+    const st = { el: el, v: v, n: n, w: w, setW: setW, dots: dots, dir: el.dataset.dir === 'rtl' ? 1 : -1, pause: 0, navUntil: 0, aktif: -1, pos: setW };
+    v.scrollLeft = setW; S.gls[li] = st;
+    v.addEventListener('pointerenter', () => { st.pause = Infinity; });
+    v.addEventListener('pointerleave', () => { st.pause = performance.now() + 500; });
+    v.addEventListener('touchstart', () => { st.pause = Infinity; }, { passive: true });
+    v.addEventListener('touchend', () => { st.pause = performance.now() + 3000; }, { passive: true });
+    v.addEventListener('wheel', () => { st.pause = performance.now() + 2500; }, { passive: true });
+  });
+  let last = performance.now(), cek = 0;
   function frame(now) {
-    if (!v.isConnected) return;
+    const hidup = S.gls.filter(g => g && g.v.isConnected); if (!hidup.length) return;
     const dt = Math.min(64, now - last); last = now;
-    if (!kurang && now > st.pause) { pos += dt * 0.04; if (pos >= setW) pos -= setW; v.scrollLeft = pos; }
-    else { pos = v.scrollLeft; if (pos >= setW && now > (st.navUntil || 0)) { pos -= setW; v.scrollLeft = pos; } }
-    if (now - cek > 160) { cek = now; const idx = Math.round((v.scrollLeft % setW) / w) % n, d = n <= 10 ? idx : Math.floor(idx * 10 / n); if (d !== st.aktif) { st.aktif = d; $$('.gl-dot').forEach((x, k) => x.classList.toggle('on', k === d)); } }
+    hidup.forEach(st => {
+      const v = st.v, setW = st.setW;
+      if (!kurang && now > st.pause) {
+        st.pos += st.dir * dt * 0.04;
+        if (st.pos >= 2 * setW) st.pos -= setW; else if (st.pos < setW) st.pos += setW;
+        v.scrollLeft = st.pos;
+      } else {
+        const sl = v.scrollLeft; st.pos = sl;
+        if (now > st.navUntil) { if (sl >= 2 * setW) { v.scrollLeft = sl - setW; st.pos = sl - setW; } else if (sl < setW) { v.scrollLeft = sl + setW; st.pos = sl + setW; } }
+      }
+      if (now - cek > 160) {
+        const idx = Math.round(((((v.scrollLeft - setW) % setW) + setW) % setW) / st.w) % st.n, d = st.n <= 10 ? idx : Math.floor(idx * 10 / st.n);
+        if (d !== st.aktif) { st.aktif = d; $$('.gl-dot', st.el).forEach((x, k) => x.classList.toggle('on', k === d)); }
+      }
+    });
+    if (now - cek > 160) cek = now;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
-function glGeser(d) {
-  const g = S.gl; if (!g || !g.v.isConnected) return;
-  if (g.v.scrollLeft < g.w) g.v.scrollLeft += g.setW;                 // lompat senyap agar bisa mundur tanpa batas
-  g.pause = performance.now() + 2500; g.navUntil = performance.now() + 900;
+function glGeser(li, d) {
+  const g = S.gls && S.gls[li]; if (!g || !g.v.isConnected) return;
+  const now = performance.now(); g.pause = now + 2500; g.navUntil = now + 900;
   g.v.scrollTo({ left: g.v.scrollLeft + d * g.w * 2, behavior: 'smooth' });
 }
-function glKe(k) {
-  const g = S.gl; if (!g || !g.v.isConnected) return;
-  const idx = g.dots === g.n ? k : Math.round(k * g.n / g.dots);
-  g.pause = performance.now() + 3000; g.navUntil = performance.now() + 900;
+function glKe(li, k) {
+  const g = S.gls && S.gls[li]; if (!g || !g.v.isConnected) return;
+  const idx = g.dots === g.n ? k : Math.round(k * g.n / g.dots), now = performance.now();
+  g.pause = now + 3000; g.navUntil = now + 900;
   g.v.scrollTo({ left: Math.floor(g.v.scrollLeft / g.setW) * g.setW + idx * g.w, behavior: 'smooth' });
 }
 function glBuka(i) {

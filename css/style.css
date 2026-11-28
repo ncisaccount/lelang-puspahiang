@@ -222,3 +222,10 @@ footer h4{color:#fff;margin-bottom:8px;font-size:14px}footer a{color:#cbd5e1;dis
 .sinput{position:relative}.sinput .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.sinput input{padding-left:40px;height:46px;border-radius:12px}
 .sbtn{width:100%;margin-top:10px;min-height:46px;font-size:15px;box-shadow:0 6px 14px -6px rgba(15,41,74,.5)}.sbtn:hover{transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){.acc-b,.nw-x{transition:none!important}}
+
+/* ===== Galeri v1.3: baris terpisah per nomor urut ===== */
+.gsec .gl-lane{margin-bottom:22px}.gl-lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 8px}.gl-lh b{font-size:15px;letter-spacing:.01em}
+.gsec .gl-i{flex:0 0 220px;width:220px;height:156px;position:relative}
+.gsec .gl-nav.l{left:8px}.gsec .gl-nav.r{right:8px}.gsec .gl-nav{opacity:.92}
+.gl-c{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;color:#fff;font-size:12px;font-weight:600;text-align:left;background:linear-gradient(transparent,rgba(15,23,42,.78));overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:600px){.gsec .gl-i{flex-basis:160px;width:160px;height:118px}}

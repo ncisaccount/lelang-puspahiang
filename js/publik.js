@@ -64,15 +64,8 @@ function renderBeranda() {
   <section class="sec" id="tahapan"><div class="wrap"><div class="sec-h"><div><div class="eyebrow">Transparansi prosedur</div><h2>Lini Masa Tahapan Lelang Resmi</h2></div></div>
     <div class="steps">${(b.jadwal || []).map((j, i) => `<div class="step ${new Date() >= new Date(j.tanggal_mulai) && new Date() <= new Date(j.tanggal_selesai + 'T23:59:59') ? 'on' : ''}"><div class="no">${i + 1}</div><b>${esc(j.tahapan)}</b><div class="sm mut">${tgl(j.tanggal_mulai)} – ${tgl(j.tanggal_selesai)}</div><div class="sm mut">${esc(j.lokasi_keterangan)}</div></div>`).join('')}</div></div></section>
 
-  <section class="sec" style="padding-top:0"><div class="wrap grid g3">
-    <div class="card pad"><div class="eyebrow">Landasan hukum & otoritas</div><h3 style="margin:4px 0 8px">${esc(pr.judul || 'Tim Pelaksana Lelang')}</h3><p class="sm mut">${esc(pr.isi || '')}</p>${String(pr.dasar_hukum || '').split('|').filter(Boolean).map(x => `<div class="sm">✔ ${esc(x)}</div>`).join('')}</div>
-    <div class="card pad" style="background:#0F294A;color:#fff"><div class="eyebrow" style="color:#7dd3fc">Transparansi data terbuka</div><h3 style="color:#fff;margin:4px 0 12px">Capaian Agribisnis Terkini</h3><div class="grid g4" style="grid-template-columns:1fr 1fr">${[[st.lotAktif, 'Lot kebun aktif'], [st.pohon, 'Pohon produktif'], [Math.round((st.panenKg || 0) / 1000), 'Ton estimasi panen'], [st.peserta, 'Calon peserta']].map(x => `<div style="background:rgba(255,255,255,.08);border-radius:10px;padding:10px"><div style="font-size:24px;font-weight:800;color:#FACC15" class="tnum">${num(x[0])}</div><div class="sm" style="color:#cbd5e1">${x[1]}</div></div>`).join('')}</div></div>
-    <div class="card pad"><div class="eyebrow">Tata tertib</div><h3 style="margin:4px 0 8px">Ketentuan Peserta</h3>${(b.tataTertib || []).slice(0, 4).map(t => `<div style="margin-bottom:8px"><b class="sm">${esc(t.judul_poin)}</b><div class="sm mut">${esc(t.isi_aturan)}</div></div>`).join('')}</div></div></section>
-
-  <section class="sec" id="berita" style="padding-top:0"><div class="wrap split"><div><div class="sec-h"><div><div class="eyebrow">Publikasi terkini</div><h2>Berita Acara & Pengumuman</h2></div></div>
-    <div class="grid g2">${(b.berita || []).map(n => `<article class="card ${n.gambar_id ? '' : 'pad'}">${n.gambar_id ? `<img loading="lazy" src="${thumb(n.gambar_id, 600)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover" onerror="this.remove()"><div class="pad" style="padding:1rem">` : ''}<div class="sm mut">${tgl(n.tanggal)}</div><h3 style="font-size:16px;margin:4px 0 6px">${esc(n.judul)}</h3><p class="sm mut" style="margin:0">${esc(n.ringkasan)}</p>${n.gambar_id ? '</div>' : ''}</article>`).join('') || '<div class="mut">Belum ada pengumuman.</div>'}</div></div>
-    <aside class="card pad" style="align-self:start"><div class="eyebrow">Layanan mandiri</div><h3 style="margin:4px 0 8px">Lacak Status Pendaftaran Lelang</h3><div class="field"><input id="qMini" placeholder="LLG-2026-08492 atau email" onkeydown="if(event.key==='Enter')cekMini()"></div><button class="btn btn-s" style="margin-top:8px;width:100%" onclick="cekMini()">Cek Status</button></aside></div></section>`;
-  isiKatalog(); hitungKalkulator();
+  ${bagianBawah(b)}`;
+  isiKatalog(); hitungKalkulator(); initGaleri();
 }
 function cekMini() { S.qStatus = $('#qMini').value; go('/status'); }
 
@@ -212,4 +205,122 @@ async function cekStatus() {
 }
 function tanyaTT(token) {
   modal(`<div class="mh"><h3>Unduh Tanda Terima</h3><button class="iconbtn" onclick="tutupModal()">✕</button></div><p class="sm mut">Untuk keamanan, masukkan email atau nomor WhatsApp yang dipakai saat mendaftar.</p><div class="field"><input id="tBukti" placeholder="Email / No. WhatsApp"></div><div style="text-align:right;margin-top:12px"><button class="btn btn-s" onclick="const b=$('#tBukti').value;tutupModal();unduhTT('${esc(token)}',b,null)">Unduh PDF</button></div>`);
+}
+
+
+// ============ Beranda: tim, capaian, tata tertib (accordion), berita, galeri, cek status ============
+const ICO = {
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  cube: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  edit: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 16l5-5 2 2-5 5H9z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.7 1.9 5.5 4.9"/>',
+  leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19c3-5 6-8 10-10"/>',
+  tree: '<circle cx="12" cy="9" r="6"/><path d="M12 15v6M9 21h6"/>',
+  lot: '<circle cx="12" cy="7" r="3.5"/><path d="M3 17l4-2h5l5 1.5M3 20l7 1 9-3a1.6 1.6 0 0 0-1.5-2.7"/>',
+  sprout: '<path d="M12 21v-9"/><path d="M12 12C12 8 9 6 5 6c0 4 3 6 7 6zM12 14c0-3 2-5 6-5 0 3-2 5-6 5z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>'
+};
+const ico = (n, c) => `<svg class="ico ${c || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+function ikonTata(t, i) {
+  const x = (String(t.judul_poin) + ' ' + String(t.kategori)).toLowerCase();
+  return /asas|prinsip/.test(x) ? 'doc' : /kondisi|objek|as-is/.test(x) ? 'cube' : /patuh|tertib|larang|sanksi/.test(x) ? 'shield' : /daftar|verifikasi|syarat/.test(x) ? 'edit' : ['doc', 'cube', 'shield', 'edit'][i % 4];
+}
+
+function bagianBawah(b) {
+  const p = b.pengaturan || {}, pr = b.profil || {}, st = b.statistik || {}, tt = b.tataTertib || [];
+  const hukum = String(pr.dasar_hukum || '').split('|').filter(Boolean);
+  const tim = `<div class="card pad"><div class="eyebrow">Landasan hukum & otoritas</div><h3 style="margin:4px 0 6px">${esc(pr.judul || 'Tim Pelaksana Lelang')}</h3>
+    ${pr.isi ? `<p class="sm mut clamp3" style="margin:0 0 12px">${esc(pr.isi)}</p>` : ''}
+    <div class="tim"><div class="tim-r hl"><span class="tim-i navy">${ico('users')}</span><div><b>${esc(pr.judul || p.nama_lembaga || '')}</b><small>${esc(p.sk_panitia || 'Tim pelaksana resmi')}</small></div></div>
+    ${hukum.map((h, i) => `<div class="tim-r"><span class="tim-i green">${ico(i % 2 ? 'doc' : 'leaf')}</span><div><b>${esc(h)}</b><small>Landasan hukum</small></div></div>`).join('')}</div></div>`;
+  const cap = [['lot', st.lotAktif, 'Lot kebun aktif'], ['tree', st.pohon, 'Pohon produktif'], ['sprout', Math.round((st.panenKg || 0) / 1000), 'Ton estimasi panen'], ['users', st.peserta, 'Calon peserta']];
+  const capaian = `<div class="card pad stats"><div class="eyebrow" style="color:#7dd3fc">Transparansi data terbuka</div><h3 style="color:#fff;margin:4px 0 14px">Capaian Agribisnis Terkini</h3>
+    <div class="stg">${cap.map(c => `<div class="stc">${ico(c[0], 'stic')}<div class="stn tnum">${num(c[1])}</div><div class="stl">${c[2]}</div></div>`).join('')}</div></div>`;
+  const tata = `<div class="card pad"><div class="eyebrow">Tata tertib &</div><h3 style="margin:4px 0 8px">Ketentuan Peserta</h3>
+    <div class="acc" id="tataAcc">${tt.map((t, i) => `<div class="acc-i ${i >= 4 ? 'extra hide' : ''}"><button type="button" class="acc-h" aria-expanded="false" onclick="accToggle(this)"><span class="acc-ic">${ico(ikonTata(t, i))}</span><span class="acc-t">${esc(t.judul_poin)}</span>${ico('chev', 'acc-chev')}</button><div class="acc-b"><div><p>${esc(t.isi_aturan)}</p></div></div></div>`).join('') || '<p class="sm mut">Belum ada tata tertib.</p>'}</div>
+    ${tt.length ? '<button type="button" class="acc-all" id="tataBtn" onclick="tataSemua()">Lihat Semua Tata Tertib</button>' : ''}</div>`;
+
+  const bs = b.berita || [], big = bs[0], kecil = bs.slice(1, 5);
+  const gal = b.galeri || [];
+  const galeri = gal.length ? `<div class="gl"><div class="gl-h">GALERI KEGIATAN LELANG</div><div class="gl-w"><button type="button" class="gl-nav l" aria-label="Foto sebelumnya" onclick="glGeser(-1)">‹</button>
+    <div class="gl-v" id="glV"><div class="gl-t" id="glT">${gal.map((g, i) => `<button type="button" class="gl-i" aria-label="${esc(g.judul || 'Foto kegiatan ' + (i + 1))}" onclick="glBuka(${i})"><img loading="lazy" decoding="async" src="${thumb(g.gambar_id, 480)}" alt="${esc(g.judul || '')}" onerror="this.style.visibility='hidden'"></button>`).join('')}</div></div>
+    <button type="button" class="gl-nav r" aria-label="Foto berikutnya" onclick="glGeser(1)">›</button></div><div class="gl-d" id="glD"></div></div>` : '';
+  const berita = `<section class="sec" id="berita" style="padding-top:0"><div class="wrap split"><div><div class="sec-h"><div><div class="eyebrow">Publikasi terkini</div><h2>Berita Acara & Pengumuman</h2></div></div>
+    ${bs.length ? `<div class="nwgrid">${kartuBerita(big, true)}<div class="nw-side">${kecil.length ? `<div class="nw-cards">${kecil.map(n => kartuBerita(n)).join('')}</div>` : ''}${galeri}</div></div>` : `<div class="card pad mut">Belum ada pengumuman.</div>${galeri ? '<div style="margin-top:16px">' + galeri + '</div>' : ''}`}</div>
+    <aside class="card pad stat" style="align-self:start"><span class="stat-ic">${ico('search')}</span><div class="eyebrow">Layanan mandiri</div><h3 style="margin:4px 0 12px;max-width:85%">Lacak Status Pendaftaran Lelang</h3>
+    <div class="sinput">${ico('search')}<input id="qMini" aria-label="Token atau email pendaftaran" placeholder="LLG-2026-08492 atau email" onkeydown="if(event.key==='Enter')cekMini()"></div>
+    <button type="button" class="btn btn-s sbtn" onclick="cekMini()">Cek Status</button></aside></div></section>`;
+  return `<section class="sec" style="padding-top:0"><div class="wrap grid g3">${tim}${capaian}${tata}</div></section>${berita}`;
+}
+
+function kartuBerita(n, besar) {
+  if (!n) return '';
+  const ring = String(n.ringkasan || ''), isi = String(n.isi || ''), perlu = (isi && isi !== ring) || ring.length > 130;
+  return `<article class="nw ${besar ? 'nw-big' : ''}">${n.gambar_id ? `<div class="nw-img"><img loading="lazy" decoding="async" src="${thumb(n.gambar_id, besar ? 900 : 500)}" alt="" onerror="this.parentNode.remove()"></div>` : ''}
+    <div class="nw-b"><div class="sm mut">${tgl(n.tanggal)}</div><h3>${esc(n.judul)}</h3><p class="nw-s clamp${besar ? 3 : 3}">${esc(ring || isi)}</p>
+    ${isi && isi !== ring ? `<div class="nw-x"><div><p class="pre">${esc(isi)}</p></div></div>` : ''}
+    ${perlu ? `<button type="button" class="nw-btn" aria-expanded="false" onclick="nwToggle(this)"><span>${besar ? 'Baca Selengkapnya' : 'Selengkapnya'}</span>${ico('chev')}</button>` : ''}</div></article>`;
+}
+function nwToggle(btn) {
+  const art = btn.closest('.nw'), buka = !art.classList.contains('open');
+  art.classList.toggle('open', buka); btn.setAttribute('aria-expanded', buka);
+  btn.firstElementChild.textContent = buka ? 'Tutup' : (art.classList.contains('nw-big') ? 'Baca Selengkapnya' : 'Selengkapnya');
+}
+function accToggle(btn) {
+  const it = btn.closest('.acc-i'), buka = !it.classList.contains('open');
+  it.classList.toggle('open', buka); btn.setAttribute('aria-expanded', buka);
+}
+function tataSemua() {
+  const box = $('#tataAcc'), btn = $('#tataBtn'); if (!box) return;
+  const buka = btn.dataset.buka !== '1'; btn.dataset.buka = buka ? '1' : '0';
+  $$('.acc-i', box).forEach(i => { if (i.classList.contains('extra')) i.classList.toggle('hide', !buka); i.classList.toggle('open', buka); const h = $('.acc-h', i); if (h) h.setAttribute('aria-expanded', buka); });
+  btn.textContent = buka ? 'Ringkas Tata Tertib' : 'Lihat Semua Tata Tertib';
+}
+
+// ---------- Galeri berjalan (kanan → kiri, geser manual, titik indikator) ----------
+function initGaleri() {
+  const v = $('#glV'), t = $('#glT'); if (!v || !t) return;
+  const items = Array.from(t.children), n = items.length; if (!n) return;
+  const gap = 12, w = items[0].offsetWidth + gap, setW = n * w;
+  if (!w || w <= gap) return;
+  const copies = Math.max(2, Math.ceil(v.clientWidth * 2 / setW) + 1);
+  for (let c = 1; c < copies; c++) items.forEach(i => t.appendChild(i.cloneNode(true)));
+  const dots = n <= 10 ? n : 10;
+  H('#glD', Array.from({ length: dots }, (_, k) => `<button type="button" class="gl-dot" aria-label="Ke foto ${k + 1}" onclick="glKe(${k})"></button>`).join(''));
+  const st = S.gl = { v: v, n: n, w: w, setW: setW, dots: dots, pause: 0, aktif: -1 };
+  const kurang = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pos = 0, last = performance.now(), cek = 0;
+  const jeda = ms => { st.pause = performance.now() + ms; };
+  v.addEventListener('pointerenter', () => { st.pause = Infinity; });
+  v.addEventListener('pointerleave', () => jeda(500));
+  v.addEventListener('touchstart', () => { st.pause = Infinity; }, { passive: true });
+  v.addEventListener('touchend', () => jeda(3000), { passive: true });
+  v.addEventListener('wheel', () => jeda(2500), { passive: true });
+  function frame(now) {
+    if (!v.isConnected) return;
+    const dt = Math.min(64, now - last); last = now;
+    if (!kurang && now > st.pause) { pos += dt * 0.04; if (pos >= setW) pos -= setW; v.scrollLeft = pos; }
+    else { pos = v.scrollLeft; if (pos >= setW && now > (st.navUntil || 0)) { pos -= setW; v.scrollLeft = pos; } }
+    if (now - cek > 160) { cek = now; const idx = Math.round((v.scrollLeft % setW) / w) % n, d = n <= 10 ? idx : Math.floor(idx * 10 / n); if (d !== st.aktif) { st.aktif = d; $$('.gl-dot').forEach((x, k) => x.classList.toggle('on', k === d)); } }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function glGeser(d) {
+  const g = S.gl; if (!g || !g.v.isConnected) return;
+  if (g.v.scrollLeft < g.w) g.v.scrollLeft += g.setW;                 // lompat senyap agar bisa mundur tanpa batas
+  g.pause = performance.now() + 2500; g.navUntil = performance.now() + 900;
+  g.v.scrollTo({ left: g.v.scrollLeft + d * g.w * 2, behavior: 'smooth' });
+}
+function glKe(k) {
+  const g = S.gl; if (!g || !g.v.isConnected) return;
+  const idx = g.dots === g.n ? k : Math.round(k * g.n / g.dots);
+  g.pause = performance.now() + 3000; g.navUntil = performance.now() + 900;
+  g.v.scrollTo({ left: Math.floor(g.v.scrollLeft / g.setW) * g.setW + idx * g.w, behavior: 'smooth' });
+}
+function glBuka(i) {
+  const g = (S.boot.galeri || [])[i]; if (!g) return;
+  modal(`<div class="mh"><span class="sm mut">${esc(g.judul || 'Galeri kegiatan lelang')}</span><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div><img src="${thumb(g.gambar_id, 1800)}" alt="${esc(g.judul || '')}" style="width:100%;max-height:78vh;object-fit:contain;border-radius:10px;background:#000">`, true);
 }

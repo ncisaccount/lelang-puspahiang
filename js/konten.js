@@ -3,12 +3,12 @@
 
 const TAB_DEF = {
   ringkas: ['📊', 'Ringkasan Sesi'], peserta: ['🧾', 'Verifikasi Peserta'], lot: ['🌳', 'Manajemen Lot Kebun'], log: ['🔔', 'Log Notifikasi'],
-  berita: ['📰', 'Berita & Pengumuman'], jadwal: ['📅', 'Tahapan & Jadwal'], tata: ['📜', 'Tata Tertib'], hero: ['🖼', 'Banner Beranda'],
+  berita: ['📰', 'Berita & Pengumuman'], jadwal: ['📅', 'Tahapan & Jadwal'], tata: ['📜', 'Tata Tertib'], galeri: ['📸', 'Galeri Kegiatan'], hero: ['🖼', 'Banner Beranda'],
   profil: ['🏛', 'Profil Lembaga'], kontak: ['📍', 'Kontak & Alamat'], form: ['📝', 'Kolom Formulir'], template: ['✉️', 'Template Notifikasi'],
   sistem: ['⚙️', 'Gelombang & Pengaturan'], pengguna: ['👥', 'Pengguna & Peran']
 };
 function tabsUntuk() {
-  const g = [['KONSOL PANITIA', ['ringkas', 'peserta', 'lot', 'log']], ['KONTEN PORTAL', isSA() ? ['berita', 'jadwal', 'tata', 'hero', 'profil', 'kontak'] : ['berita', 'jadwal', 'tata']]];
+  const g = [['KONSOL PANITIA', ['ringkas', 'peserta', 'lot', 'log']], ['KONTEN PORTAL', isSA() ? ['berita', 'jadwal', 'tata', 'galeri', 'hero', 'profil', 'kontak'] : ['berita', 'jadwal', 'tata', 'galeri']]];
   if (isSA()) g.push(['PENGATURAN', ['form', 'template', 'sistem', 'pengguna']]);
   return g;
 }
@@ -98,6 +98,9 @@ const CMS_UI = {
   tata: { judul: 'Tata Tertib Lelang', info: 'Aturan yang tampil pada beranda (“Ketentuan Peserta”). Kategori bebas, mis. Syarat Peserta, Tata Cara, Ketentuan.',
     kolom: [['urutan', 'No'], ['kategori', 'Kategori'], ['judul_poin', 'Judul poin'], ['isi_aturan', 'Isi aturan'], ['aktif', 'Aktif', 'bool']],
     form: [{ k: 'kategori', l: 'Kategori', ph: 'Syarat Peserta / Tata Cara / Ketentuan' }, { k: 'judul_poin', l: 'Judul poin', req: 1 }, { k: 'isi_aturan', l: 'Isi aturan', t: 'area' }, { k: 'urutan', l: 'Nomor urut', t: 'num' }, { k: 'aktif', l: 'Tampilkan di portal', t: 'check', d: true }] },
+  galeri: { judul: 'Galeri Kegiatan Lelang', info: 'Foto berjalan (carousel) di beranda. Saat menambah, boleh memilih banyak foto sekaligus: tiap foto menjadi satu entri dengan keterangan yang sama.',
+    kolom: [['gambar_id', 'Foto', 'foto'], ['judul', 'Keterangan'], ['urutan', 'No'], ['aktif', 'Aktif', 'bool']],
+    form: [{ k: 'gambar_id', l: 'Foto kegiatan', t: 'fotos', tipe: 'berita' }, { k: 'judul', l: 'Keterangan foto (opsional)' }, { k: 'urutan', l: 'Nomor urut', t: 'num' }, { k: 'aktif', l: 'Tampilkan di portal', t: 'check', d: true }] },
   hero: { judul: 'Banner Beranda (Hero)', info: 'Judul besar dan tombol di bagian paling atas beranda. Yang aktif dengan nomor urut terkecil dipakai.',
     kolom: [['judul', 'Judul'], ['subjudul', 'Sub-judul'], ['cta_label', 'Tombol'], ['aktif', 'Aktif', 'bool']],
     form: [{ k: 'judul', l: 'Judul', req: 1 }, { k: 'subjudul', l: 'Sub-judul', t: 'area' }, { k: 'cta_label', l: 'Teks tombol' }, { k: 'cta_link', l: 'Tautan tombol', ph: '#katalog' }, { k: 'urutan', l: 'Nomor urut', t: 'num' }, { k: 'aktif', l: 'Aktif', t: 'check', d: true }] },
@@ -138,6 +141,7 @@ function isiCMS(e) {
 }
 function campo(f, v) {
   const id = 'c_' + f.k, lab = `<label for="${id}">${f.l}${f.req ? ' *' : ''}</label>`, ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
+  if (f.t === 'fotos') { const edit = !!S.cmsEdit; upInit(v ? [v] : [], !edit, f.tipe || 'katalog'); return `<div class="field" style="grid-column:1/-1">${lab}${upHTML()}</div>`; }
   if (f.t === 'foto') { upInit(v ? [v] : [], false, f.tipe || 'katalog'); return `<div class="field" style="grid-column:1/-1">${lab}${upHTML()}</div>`; }
   if (f.t === 'check') return `<label style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px;margin-top:6px"><input type="checkbox" id="${id}" style="width:18px;height:18px" ${(v === undefined ? f.d : v) ? 'checked' : ''}> ${f.l}</label>`;
   if (f.t === 'select') return `<div class="field">${lab}<select id="${id}">${f.o.map(o => `<option ${String(v) === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
@@ -148,22 +152,29 @@ function dlgCMS(e, id) {
   const u = CMS_UI[e], r = (S.cms[e] || []).find(x => x.id === id) || {};
   const hariIni = new Date().toISOString().slice(0, 10);
   if (!id) { if (e === 'berita') r.tanggal = hariIni; if (e === 'form' && S.boot.gelombang) r.gelombang_id = S.boot.gelombang.id; if (e === 'template') r.kanal = 'wa'; }
+  S.cmsEdit = id || '';
   upInit([], false, 'berita');
   modal(`<div class="mh"><h3>${id ? 'Ubah' : 'Tambah'} — ${u.judul}</h3><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div><div class="fgrid c2">${u.form.map(f => campo(f, r[f.k])).join('')}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn-g" onclick="tutupModal()">Batal</button><button class="btn btn-s" id="bC" onclick="simpanCMS('${e}','${esc(id || '')}')">Simpan ke Database</button></div>`, true);
-  if (u.form.some(f => f.t === 'foto')) upRender();
+  if (u.form.some(f => f.t === 'foto' || f.t === 'fotos')) upRender();
 }
 async function simpanCMS(e, id) {
   if (!upSiap()) return;
   const u = CMS_UI[e], row = { id: id }, b = $('#bC');
   u.form.forEach(f => {
     const el = $('#c_' + f.k);
-    if (f.t === 'foto') row[f.k] = S.up.items[0] ? S.up.items[0].id : '';
+    if (f.t === 'foto' || f.t === 'fotos') row[f.k] = S.up.items[0] ? S.up.items[0].id : '';
     else if (f.t === 'check') row[f.k] = el ? el.checked : false;
     else if (el) row[f.k] = el.value;
   });
   btnBusy(b, true, 'Menyimpan…');
   try {
+    if (e === 'galeri' && !id) {   // banyak foto → banyak entri galeri
+      if (!S.up.items.length) { toast('Pilih minimal satu foto.', 'e'); return; }
+      let ok = 0;
+      for (const it of S.up.items) { const r = await api('cmsSimpan', { e: e, row: Object.assign({}, row, { gambar_id: it.id }) }); if (r.success) ok++; else toast(r.message, 'e'); }
+      tutupModal(); toast(ok + ' foto ditambahkan ke galeri.', 'o'); muatBoot(true); if (S.route === '/panitia' && S.tab === e) tabCMS(e); return;
+    }
     const j = await api('cmsSimpan', { e: e, row: row });
     if (!j.success) return toast(j.message, 'e');
     tutupModal(); toast(j.message, 'o'); muatBoot(true);

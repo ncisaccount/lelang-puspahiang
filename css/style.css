@@ -257,3 +257,13 @@ footer h4{color:#fff;margin-bottom:8px;font-size:14px}footer a{color:#cbd5e1;dis
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:99px;padding:3px;background:var(--surface)}.seg button{border:0;background:none;border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px;color:var(--muted)}.seg button.on{background:var(--navy);color:#fff}
 :root[data-theme="dark"] .seg button.on{color:#0B132B}
 @media(prefers-reduced-motion:reduce){.live:before{animation:none}}
+
+/* ===== Widget Statistik Pengunjung (v1.6) ===== */
+.fg4{grid-template-columns:1fr}@media(min-width:700px){.fg4{grid-template-columns:1fr 1fr}}@media(min-width:1100px){.fg4{grid-template-columns:1.25fr .8fr 1.15fr 1fr}}
+.sp{max-width:320px;border-radius:12px;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);overflow:visible;background:#fff;color:#0F172A}
+.sp-h{position:relative;display:flex;align-items:center;gap:10px;background:#0891B2;color:#fff;border-radius:12px 12px 0 0;padding:13px 18px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.sp-h svg{width:20px;height:20px;flex:0 0 auto}
+.sp-h:after{content:"";position:absolute;left:26px;bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#0891B2}
+.sp-b{padding:18px 18px 14px;border-radius:0 0 12px 12px;background:#fff}
+.sp-r{display:grid;grid-template-columns:132px 1fr;font-size:15px;line-height:1.55;color:#1e293b}.sp-r b{font-weight:500}
+:root[data-theme="dark"] .sp,:root[data-theme="dark"] .sp-b{background:var(--surface);color:var(--text)}:root[data-theme="dark"] .sp-r{color:var(--text)}

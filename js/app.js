@@ -81,6 +81,26 @@ async function muatBoot(paksa) {
   } catch (e) { if (!S.boot) toast(e.message, 'e'); }
 }
 
+// ---------- Widget Statistik Pengunjung (footer) ----------
+function statPubHTML() {
+  const d = S.statPub, v = k => d ? num(d[k]) : '…';
+  return `<div class="sp" title="Dihitung sebagai pengunjung unik per hari"><div class="sp-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M11 20V5M17 20v-5"/></svg><span>Statistik Pengunjung</span></div>
+    <div class="sp-b"><div class="sp-r"><span>Hari ini</span><b class="tnum">: ${v('hariIni')}</b></div><div class="sp-r"><span>Kemarin</span><b class="tnum">: ${v('kemarin')}</b></div><div class="sp-r"><span>Total Pengunjung</span><b class="tnum">: ${v('total')}</b></div></div></div>`;
+}
+function widgetStatPublik() {
+  const p = (S.boot && S.boot.pengaturan) || {};
+  if (String(p.statistik_publik || '').toUpperCase() === 'SEMBUNYI') return '';
+  return `<div id="statPub">${statPubHTML()}</div>`;
+}
+async function muatStatPublik() {
+  if (S.statPubTs && Date.now() - S.statPubTs < 300000) return;
+  S.statPubTs = Date.now();
+  try {
+    const j = await apiRaw('statistikPublik', {}, { noSession: true });
+    if (j.success) { S.statPub = j.data; ls.set('lp_statpub', JSON.stringify(j.data)); H('#statPub', statPubHTML()); } else S.statPubTs = 0;
+  } catch (e) { S.statPubTs = 0; }
+}
+
 function isiChrome() {
   const b = S.boot; if (!b) return;
   const p = b.pengaturan || {}, k = b.kontak || {};
@@ -88,9 +108,9 @@ function isiChrome() {
   $('#tbAlamat').textContent = k.alamat ? 'Sekretariat: ' + k.alamat.split(',').slice(0, 2).join(',') : '';
   $('#tbGel').textContent = b.gelombang ? '● Gelombang lelang dibuka' : '● Pendaftaran ditutup';
   document.title = (p.nama_app || 'LelangPro') + ' — ' + (p.nama_lembaga || '');
-  $('#footer').innerHTML = `<div class="wrap grid g3"><div><h4>${esc(p.nama_app || 'LelangPro')} — ${esc(p.nama_lembaga || '')}</h4><p class="sm">Portal resmi lelang komoditas kebun manggis rakyat.</p>${k.no_wa_admin ? `<a class="btn btn-p sm" target="_blank" rel="noopener" href="https://wa.me/${esc(k.no_wa_admin)}">WhatsApp Sekretariat</a>` : ''}</div>
+  $('#footer').innerHTML = `<div class="wrap grid g3 fg4"><div><h4>${esc(p.nama_app || 'LelangPro')} — ${esc(p.nama_lembaga || '')}</h4><p class="sm">Portal resmi lelang komoditas kebun manggis rakyat.</p>${k.no_wa_admin ? `<a class="btn btn-p sm" target="_blank" rel="noopener" href="https://wa.me/${esc(k.no_wa_admin)}">WhatsApp Sekretariat</a>` : ''}</div>
   <div><h4>Navigasi Cepat</h4><a onclick="go('/')">Beranda</a><a onclick="go('/daftar')">Daftar Lelang</a><a onclick="go('/status')">Cek Status</a><a onclick="go('/panitia')">Portal Panitia</a></div>
-  <div><h4>Sekretariat & Jam Layanan</h4><p class="sm">${esc(k.alamat || '')}<br>${esc(k.jam_layanan || '')}<br>${esc(k.email || '')}</p></div></div>
+  <div><h4>Sekretariat & Jam Layanan</h4><p class="sm">${esc(k.alamat || '')}<br>${esc(k.jam_layanan || '')}<br>${esc(k.email || '')}</p></div>${widgetStatPublik()}</div>
   <div class="wrap sm foot-c"><span>© ${new Date().getFullYear()} ${esc(p.nama_lembaga || '')}. Sistem Informasi Terpadu Hortikultura.</span><span class="dev">Dikembangkan oleh: <b>@nciskrisyadi</b></span></div>
   <div class="wrap sm foot-p">Situs ini mencatat statistik kunjungan secara anonim (tanpa data pribadi).</div></div>`;
 }
@@ -129,6 +149,7 @@ function rute() {
   else S.route = ['/', '/daftar', '/status', '/panitia'].indexOf(p) >= 0 ? p : '/';
   $$('.menu a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === S.route));
   render();
+  if (S.route !== '/panitia') muatStatPublik();
   if (S.route !== '/panitia') catatKunjunganKlien(S.route === '/lot' ? '/lot/' + S.kode : S.route);
   if (S._anchor) { const el = document.getElementById(S._anchor); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 30); S._anchor = null; } else window.scrollTo(0, 0);
 }
@@ -150,6 +171,8 @@ window.addEventListener('hashchange', rute);
 window.addEventListener('DOMContentLoaded', () => {
   try { S.sesi = JSON.parse(ss.get('lp_sesi') || 'null'); if (S.sesi && S.sesi.exp < Date.now()) S.sesi = null; } catch (e) { S.sesi = null; }
   const c = ls.get('lp_boot'); if (c) { try { S.boot = JSON.parse(c); isiChrome(); } catch (e) { /* abaikan */ } }
+  try { S.statPub = JSON.parse(ls.get('lp_statpub') || 'null'); } catch (e) { S.statPub = null; }
   rute();            // render instan dari cache lokal
   muatBoot(true);    // revalidasi di latar belakang
+  setTimeout(muatStatPublik, 400);
 });

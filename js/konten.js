@@ -2,13 +2,13 @@
 'use strict';
 
 const TAB_DEF = {
-  ringkas: ['📊', 'Ringkasan Sesi'], peserta: ['🧾', 'Verifikasi Peserta'], lot: ['🌳', 'Manajemen Lot Kebun'], log: ['🔔', 'Log Notifikasi'],
+  ringkas: ['📊', 'Ringkasan Sesi'], kunjungan: ['👁', 'Monitoring Pengunjung'], peserta: ['🧾', 'Verifikasi Peserta'], lot: ['🌳', 'Manajemen Lot Kebun'], log: ['🔔', 'Log Notifikasi'],
   berita: ['📰', 'Berita & Pengumuman'], jadwal: ['📅', 'Tahapan & Jadwal'], tata: ['📜', 'Tata Tertib'], galeri: ['📸', 'Galeri Kegiatan'], hero: ['🖼', 'Banner Beranda'],
   profil: ['🏛', 'Profil Lembaga'], kontak: ['📍', 'Kontak & Alamat'], form: ['📝', 'Kolom Formulir'], template: ['✉️', 'Template Notifikasi'],
   sistem: ['⚙️', 'Gelombang & Pengaturan'], pengguna: ['👥', 'Pengguna & Peran']
 };
 function tabsUntuk() {
-  const g = [['KONSOL PANITIA', ['ringkas', 'peserta', 'lot', 'log']], ['KONTEN PORTAL', isSA() ? ['berita', 'jadwal', 'tata', 'galeri', 'hero', 'profil', 'kontak'] : ['berita', 'jadwal', 'tata', 'galeri']]];
+  const g = [['KONSOL PANITIA', ['ringkas', 'peserta', 'lot', 'kunjungan', 'log']], ['KONTEN PORTAL', isSA() ? ['berita', 'jadwal', 'tata', 'galeri', 'hero', 'profil', 'kontak'] : ['berita', 'jadwal', 'tata', 'galeri']]];
   if (isSA()) g.push(['PENGATURAN', ['form', 'template', 'sistem', 'pengguna']]);
   return g;
 }
@@ -29,7 +29,7 @@ function gantiTab(t, awal) {
   if (!awal) window.scrollTo(0, 0);
   try {
     if (CMS_UI[t]) return tabCMS(t);
-    ({ ringkas: tabRingkas, peserta: tabPeserta, lot: tabLot, log: tabLog, sistem: tabSistem, pengguna: tabPengguna })[t]();
+    ({ ringkas: tabRingkas, peserta: tabPeserta, lot: tabLot, kunjungan: tabKunjungan, log: tabLog, sistem: tabSistem, pengguna: tabPengguna })[t]();
   } catch (e) { toast('Gagal membuka menu: ' + e.message, 'e'); }
 }
 // true bila pengguna masih berada di tab yang sama (dipakai setelah await agar tidak menulis ke halaman lain)
@@ -231,7 +231,7 @@ async function tabSistem() {
     <div class="fgrid c2" style="margin-top:8px"><div class="field"><label for="gS">Mode</label><select id="gS"><option>BUKA</option><option>TUTUP</option><option>OTOMATIS</option></select></div>${f('gY', 'Tahun musim', new Date().getFullYear(), 'number')}</div>
     <button class="btn btn-s" style="margin-top:10px" onclick="simpanGel()">Simpan Gelombang</button></div>
   <div class="card pad"><h3>Keamanan & Integrasi</h3><div class="sm mut" id="rahStat">Memuat…</div><div class="field" style="margin-top:8px"><label for="rF">Token Fonnte (kosong = tidak berubah)</label><input id="rF" type="password" autocomplete="off" placeholder="Tempel token baru"></div><div class="field" style="margin-top:8px"><label for="rG">Google Client ID</label><input id="rG" placeholder="xxxx.apps.googleusercontent.com"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-s" onclick="simpanRah()">Simpan</button><button class="btn btn-g" onclick="uji('wa')">Uji WA</button><button class="btn btn-g" onclick="uji('email')">Uji Email</button></div></div>
-  <div class="card pad"><h3>Identitas & Aturan Lelang</h3><div class="fgrid c2">${f('pL', 'Nama lembaga', p.nama_lembaga)}${f('pS', 'No. SK panitia', p.sk_panitia)}${f('pM', 'Label musim panen', p.musim)}${f('pH', 'Harga acuan manggis (Rp/Kg)', p.harga_acuan_kg, 'number')}${f('pC', 'Cara penawaran', p.cara_penawaran || 'OPEN BIDDING')}</div><button class="btn btn-s" style="margin-top:10px" onclick="simpanPeng()">Simpan</button></div>
+  <div class="card pad"><h3>Identitas & Aturan Lelang</h3><div class="fgrid c2">${f('pL', 'Nama lembaga', p.nama_lembaga)}${f('pS', 'No. SK panitia', p.sk_panitia)}${f('pM', 'Label musim panen', p.musim)}${f('pH', 'Harga acuan manggis (Rp/Kg)', p.harga_acuan_kg, 'number')}${f('pC', 'Cara penawaran', p.cara_penawaran || 'OPEN BIDDING')}<div class="field" style="grid-column:1/-1"><label for="pD">Daftar calon peserta di beranda</label><select id="pD">${[['SAMAR', 'Samar — nama, alamat, nomor pendaftaran sebagian disembunyikan (disarankan)'], ['LENGKAP', 'Lengkap — nama & alamat tampil utuh (nomor pendaftaran tetap disamarkan)'], ['MATI', 'Sembunyikan — daftar tidak ditampilkan']].map(o => `<option value="${o[0]}" ${String(p.daftar_peserta_publik || 'SAMAR').toUpperCase() === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div><button class="btn btn-s" style="margin-top:10px" onclick="simpanPeng()">Simpan</button></div>
   <div class="card pad" style="border-color:#EF4444"><h3 style="color:var(--bad)">⚠ Area Berbahaya</h3><p class="sm mut">Menghapus semua data simulasi (is_dummy = TRUE). Data asli tidak tersentuh.</p><button class="btn btn-d" onclick="hapusDummy()">Hapus Semua Data Dummy</button></div></div>`;
   try {
     const [g, r] = await Promise.all([api('daftarGelombang'), api('statusRahasia')]);
@@ -252,7 +252,69 @@ async function simpanGel() {
 }
 async function simpanPeng() {
   try {
-    const j = await api('simpanPengaturan', { nama_lembaga: $n('#pL').value, sk_panitia: $n('#pS').value, musim: $n('#pM').value, harga_acuan_kg: $n('#pH').value, cara_penawaran: $n('#pC').value });
+    const j = await api('simpanPengaturan', { nama_lembaga: $n('#pL').value, sk_panitia: $n('#pS').value, musim: $n('#pM').value, harga_acuan_kg: $n('#pH').value, cara_penawaran: $n('#pC').value, daftar_peserta_publik: $n('#pD').value });
     toast(j.message, j.success ? 'o' : 'e'); if (j.success) muatBoot(true);
   } catch (e) { toast(e.message, 'e'); }
+}
+
+
+// ============ Monitoring Pengunjung ============
+const KV_HAL = 15;
+function tabKunjungan() {
+  const P = $('#panel'); if (!P) return;
+  S.kv = S.kv || { hari: 7, data: null, q: '', hal: 1 };
+  P.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px"><div><h1 style="font-size:24px;margin:0">Monitoring Pengunjung Situs</h1><p class="sm mut" style="margin:4px 0 0;max-width:720px">Statistik anonim kunjungan portal publik: tanpa data pribadi dan tanpa cookie. Kunjungan staf yang sedang login dan pengguna dengan “Do Not Track” tidak dihitung.</p></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" id="kvSeg">${[7, 30, 90].map(h => `<button type="button" data-h="${h}" class="${S.kv.hari === h ? 'on' : ''}" onclick="kvHari(${h})">${h} hari</button>`).join('')}</div><button class="btn btn-g sm" type="button" onclick="kvMuat(true)">↻ Segarkan</button></div></div><div id="kvBody"><div class="skel" style="height:260px"></div></div>`;
+  kvMuat(false);
+}
+function kvHari(h) { S.kv.hari = h; S.kv.hal = 1; S.kv.data = null; $$('#kvSeg button').forEach(b => b.classList.toggle('on', +b.dataset.h === h)); H('#kvBody', '<div class="skel" style="height:260px"></div>'); kvMuat(false); }
+async function kvMuat(paksa) {
+  const seq = S.seq, h = S.kv.hari;
+  try {
+    const j = await api('statistikKunjungan', { hari: h });
+    if (!masihDi('kunjungan', seq) || S.kv.hari !== h) return;
+    if (!j.success) return H('#kvBody', `<div class="note bad">${esc(j.message)}</div>`);
+    S.kv.data = j.data; if (paksa) toast('Data diperbarui', 'o'); kvIsi();
+  } catch (e) { if (masihDi('kunjungan', seq)) H('#kvBody', `<div class="note bad">${esc(e.message)}</div>`); }
+}
+function kvBar(arr, tot) {
+  if (!arr.length) return '<div class="mut sm">Belum ada data.</div>';
+  const mx = Math.max(1, ...arr.map(x => x.n)), t = tot || arr.reduce((a, x) => a + x.n, 0) || 1;
+  return arr.map(x => `<div class="mon-bar"><span title="${esc(x.k)}">${esc(x.k)}</span><div class="trk"><i style="width:${Math.max(3, x.n / mx * 100)}%"></i></div><span class="tnum right">${num(x.n)} <span class="mut">(${Math.round(x.n / t * 100)}%)</span></span></div>`).join('');
+}
+const kvNamaHal = h => h === '/' ? 'Beranda' : h === '/daftar' ? 'Formulir Pendaftaran' : h === '/status' ? 'Cek Status' : h.indexOf('/lot/') === 0 ? 'Detail Lot ' + h.slice(5) : h;
+function kvIsi() {
+  const d = S.kv.data; if (!d) return; const r = d.ringkas;
+  const delta = (a, b) => { const x = a - b; return `<span style="color:${x >= 0 ? 'var(--ok)' : 'var(--bad)'};font-weight:700">${x >= 0 ? '▲' : '▼'} ${Math.abs(x)}</span> vs kemarin`; };
+  const mx = Math.max(1, ...d.tren.map(x => x.tay)), langkah = Math.ceil(d.tren.length / 10);
+  const pb = r.pengunjung ? Math.round(r.baru / r.pengunjung * 100) : 0;
+  H('#kvBody', `<div class="grid g4" style="margin-bottom:14px">
+    <div class="card kpi"><div class="t"><span class="live">Online sekarang</span></div><div class="n">${num(r.online)}</div><div class="sm mut">aktif dalam 5 menit terakhir</div></div>
+    <div class="card kpi"><div class="t">Pengunjung unik</div><div class="n">${num(r.pengunjung)}</div><div class="sm mut">${pb}% baru · ${100 - pb}% kembali</div></div>
+    <div class="card kpi"><div class="t">Tayangan halaman</div><div class="n">${num(r.tayangan)}</div><div class="sm">Hari ini ${num(r.hariIni.tay)} · ${delta(r.hariIni.tay, r.kemarin.tay)}</div></div>
+    <div class="card kpi"><div class="t">Sesi kunjungan</div><div class="n">${num(r.sesi)}</div><div class="sm mut">rata-rata ${r.rataHalaman} halaman / sesi</div></div></div>
+  <div class="card pad" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Tren ${d.hari} hari terakhir</b><span class="sm mut"><span style="color:var(--sky)">■</span> Tayangan &nbsp;<span style="color:var(--amber)">■</span> Pengunjung unik &nbsp;· Total sejak awal: <b class="tnum">${num(r.totalSemua)}</b> tayangan</span></div>
+    <div class="mon-tr">${d.tren.map((x, i) => `<div title="${esc(x.tgl)}: ${x.tay} tayangan, ${x.peng} pengunjung"><span class="tnum" style="font-size:10px;color:var(--muted)">${x.tay || ''}</span><div style="display:flex;gap:1px;align-items:flex-end;width:100%;height:${Math.max(2, x.tay / mx * 120)}px"><i class="a" style="height:100%"></i><i class="b" style="height:${x.tay ? Math.max(3, x.peng / x.tay * 100) : 0}%"></i></div><small>${i % langkah === 0 ? esc(x.label) : ''}</small></div>`).join('')}</div></div>
+  <div class="grid g3" style="margin-bottom:14px"><div class="card pad"><b>Halaman terpopuler</b><div style="margin-top:8px">${kvBar(d.halaman.map(x => ({ k: kvNamaHal(x.k), n: x.n })), r.tayangan)}</div></div>
+    <div class="card pad"><b>Sumber kunjungan</b><div style="margin-top:8px">${kvBar(d.rujukan, r.tayangan)}</div></div>
+    <div class="card pad"><b>Perangkat</b><div style="margin-top:8px">${kvBar(d.perangkat, r.tayangan)}</div></div>
+    <div class="card pad"><b>Peramban</b><div style="margin-top:8px">${kvBar(d.peramban, r.tayangan)}</div></div>
+    <div class="card pad"><b>Sistem operasi</b><div style="margin-top:8px">${kvBar(d.sistem, r.tayangan)}</div></div>
+    <div class="card pad"><b>Zona waktu pengunjung</b> <span class="sm mut">(perkiraan wilayah)</span><div style="margin-top:8px">${kvBar(d.zona, r.tayangan)}</div></div></div>
+  <div class="card pad" style="margin-bottom:14px"><b>Jam tersibuk</b> <span class="sm mut">(WIB, seluruh periode)</span><div class="mon-jam" style="margin-top:10px">${(() => { const m = Math.max(1, ...d.jam); return d.jam.map((n, i) => `<i title="Pukul ${i}.00 — ${n} tayangan" style="height:${Math.max(3, n / m * 100)}%"></i>`).join(''); })()}</div><div style="display:flex;justify-content:space-between" class="sm mut"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--border)"><div><b>Daftar Pengunjung</b> <span class="sm mut" id="kvInfo"></span></div><div class="sinput" style="flex:1 1 240px;max-width:320px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">${ICO.search}</svg><input type="search" id="kvQ" placeholder="Cari sumber, perangkat, peramban…" value="${esc(S.kv.q)}" oninput="kvCari(this.value)" style="height:40px"></div></div>
+    <div class="tblwrap" id="kvT"></div><div id="kvF" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--border)"></div></div>
+  <p class="sm mut" style="margin-top:10px">Diperbarui ${tgl(d.diperbarui, 1)} (cache 2 menit). Apps Script tidak menerima alamat IP, sehingga lokasi hanya diperkirakan dari zona waktu browser. ID pengunjung adalah kode acak anonim per browser.${d.terpotong ? ' Statistik dihitung dari 30.000 kunjungan terakhir.' : ''} Data mentah lebih dari 90 hari diringkas otomatis ke sheet Kunjungan_Harian.</p>`);
+  kvTabel();
+}
+function kvCari(v) { S.kv.q = String(v || '').toLowerCase().trim(); S.kv.hal = 1; kvTabel(); }
+function kvHal(d) { S.kv.hal += d; kvTabel(); }
+function kvTabel() {
+  const d = S.kv.data; if (!d) return;
+  const q = S.kv.q, rows = q ? d.sesi.filter(x => [x.rujukan, x.perangkat, x.peramban, x.sistem, x.zona, x.masuk, x.id].join(' ').toLowerCase().indexOf(q) >= 0) : d.sesi;
+  const m = Math.max(1, Math.ceil(rows.length / KV_HAL)); S.kv.hal = Math.min(Math.max(1, S.kv.hal), m);
+  const tampil = rows.slice((S.kv.hal - 1) * KV_HAL, S.kv.hal * KV_HAL), awal = (S.kv.hal - 1) * KV_HAL;
+  H('#kvInfo', `· ${num(rows.length)} sesi terbaru`);
+  H('#kvT', `<table class="t" style="min-width:860px"><thead><tr><th style="width:48px">No</th><th>Waktu terakhir</th><th>ID anonim</th><th>Perangkat</th><th>Peramban / OS</th><th>Zona waktu</th><th>Sumber</th><th class="right">Halaman</th><th>Status</th></tr></thead><tbody>${tampil.map((x, i) => `<tr><td class="tnum">${awal + i + 1}</td><td class="sm">${tgl(x.akhir, 1)}</td><td><code class="tnum">${esc(x.id)}</code></td><td>${esc(x.perangkat)}</td><td class="sm">${esc(x.peramban)} · ${esc(x.sistem)}</td><td class="sm">${esc(x.zona || '—')}</td><td class="sm">${esc(x.rujukan)}</td><td class="num" title="Masuk: ${esc(kvNamaHal(x.masuk))}">${x.n}</td><td><span class="badge ${x.baru ? 'b-ok' : 'b-info'}">${x.baru ? 'Baru' : 'Kembali'}</span></td></tr>`).join('') || '<tr><td colspan="9" class="mut" style="text-align:center;padding:26px">Belum ada kunjungan tercatat pada periode ini.</td></tr>'}</tbody></table>`);
+  H('#kvF', `<span class="sm mut">Menampilkan ${rows.length ? awal + 1 : 0}–${Math.min(awal + KV_HAL, rows.length)} dari ${num(rows.length)}</span><div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn btn-g sm" ${S.kv.hal <= 1 ? 'disabled' : ''} onclick="kvHal(-1)">Sebelumnya</button><span class="sm"><b>${S.kv.hal}</b> / ${m}</span><button type="button" class="btn btn-g sm" ${S.kv.hal >= m ? 'disabled' : ''} onclick="kvHal(1)">Berikutnya</button></div>`);
 }

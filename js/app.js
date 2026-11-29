@@ -91,7 +91,8 @@ function isiChrome() {
   $('#footer').innerHTML = `<div class="wrap grid g3"><div><h4>${esc(p.nama_app || 'LelangPro')} — ${esc(p.nama_lembaga || '')}</h4><p class="sm">Portal resmi lelang komoditas kebun manggis rakyat.</p>${k.no_wa_admin ? `<a class="btn btn-p sm" target="_blank" rel="noopener" href="https://wa.me/${esc(k.no_wa_admin)}">WhatsApp Sekretariat</a>` : ''}</div>
   <div><h4>Navigasi Cepat</h4><a onclick="go('/')">Beranda</a><a onclick="go('/daftar')">Daftar Lelang</a><a onclick="go('/status')">Cek Status</a><a onclick="go('/panitia')">Portal Panitia</a></div>
   <div><h4>Sekretariat & Jam Layanan</h4><p class="sm">${esc(k.alamat || '')}<br>${esc(k.jam_layanan || '')}<br>${esc(k.email || '')}</p></div></div>
-  <div class="wrap sm" style="margin-top:14px;opacity:.7">© ${new Date().getFullYear()} ${esc(p.nama_lembaga || '')}. Sistem Informasi Terpadu Hortikultura.</div>`;
+  <div class="wrap sm foot-c"><span>© ${new Date().getFullYear()} ${esc(p.nama_lembaga || '')}. Sistem Informasi Terpadu Hortikultura.</span><span class="dev">Dikembangkan oleh: <b>@nciskrisyadi</b></span></div>
+  <div class="wrap sm foot-p">Situs ini mencatat statistik kunjungan secara anonim (tanpa data pribadi).</div></div>`;
 }
 
 // ---------- Router (hash) ----------
@@ -101,12 +102,34 @@ function go(path, anchor) {
   S._anchor = anchor || null;
   if (location.hash !== '#' + path) location.hash = '#' + path; else rute();
 }
+// ---------- Pencatatan kunjungan anonim (tanpa cookie, tanpa data pribadi) ----------
+function acakId_(awalan) { const a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); return awalan + Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); }
+function catatKunjunganKlien(path) {
+  try {
+    if (S.sesi || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;   // staf login & pengguna DNT tidak dihitung
+    if (!GAS_URL || GAS_URL.indexOf('GANTI_') === 0) return;
+    let vid = ls.get('lp_vid'), baru = false; if (!vid) { vid = acakId_('v'); ls.set('lp_vid', vid); baru = true; }
+    let sid = ss.get('lp_sid'), awal = false; if (!sid) { sid = acakId_('s'); ss.set('lp_sid', sid); awal = true; }
+    let rec = {}; try { rec = JSON.parse(ss.get('lp_kv') || '{}'); } catch (e) { rec = {}; }
+    if (rec[path] && Date.now() - rec[path] < 60000) return;                          // cegah hitung ganda saat muat ulang cepat
+    rec[path] = Date.now(); ss.set('lp_kv', JSON.stringify(rec));
+    const ua = navigator.userAgent || '';
+    const perangkat = /iPad|Tablet|(Android(?!.*Mobile))/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'mobile' : 'desktop';
+    const peramban = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Lainnya';
+    const sistem = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Lainnya';
+    let rujukan = ''; if (awal && document.referrer) { try { const u = new URL(document.referrer); if (u.hostname !== location.hostname) rujukan = u.hostname; } catch (e) { /* abaikan */ } }
+    let zona = ''; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* abaikan */ }
+    const body = JSON.stringify({ action: 'catatKunjungan', data: { vid: vid, sid: sid, halaman: path, rujukan: rujukan, perangkat: perangkat, peramban: peramban, sistem: sistem, bahasa: navigator.language || '', layar: screen.width + 'x' + screen.height, zona: zona, baru: baru } });
+    setTimeout(() => { try { fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: true }).catch(() => { }); } catch (e) { /* abaikan */ } }, 1500);
+  } catch (e) { /* pelacakan tidak boleh mengganggu aplikasi */ }
+}
 function rute() {
   const p = (location.hash || '#/').slice(1) || '/';
   if (p.indexOf('/lot/') === 0) { S.route = '/lot'; S.kode = decodeURIComponent(p.slice(5)); }
   else S.route = ['/', '/daftar', '/status', '/panitia'].indexOf(p) >= 0 ? p : '/';
   $$('.menu a[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === S.route));
   render();
+  if (S.route !== '/panitia') catatKunjunganKlien(S.route === '/lot' ? '/lot/' + S.kode : S.route);
   if (S._anchor) { const el = document.getElementById(S._anchor); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 30); S._anchor = null; } else window.scrollTo(0, 0);
 }
 function render() {

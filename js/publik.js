@@ -236,8 +236,12 @@ function bagianBawah(b) {
     <div class="tim"><div class="tim-r hl"><span class="tim-i navy">${ico('users')}</span><div><b>${esc(pr.judul || p.nama_lembaga || '')}</b><small>${esc(p.sk_panitia || 'Tim pelaksana resmi')}</small></div></div>
     ${hukum.map((h, i) => `<div class="tim-r"><span class="tim-i green">${ico(i % 2 ? 'doc' : 'leaf')}</span><div><b>${esc(h)}</b><small>Landasan hukum</small></div></div>`).join('')}</div></div>`;
   const cap = [['lot', st.lotAktif, 'Lot kebun aktif'], ['tree', st.pohon, 'Pohon produktif'], ['sprout', Math.round((st.panenKg || 0) / 1000), 'Ton estimasi panen'], ['users', st.peserta, 'Calon peserta']];
-  const capaian = `<div class="card pad stats"><div class="eyebrow" style="color:#7dd3fc">Transparansi data terbuka</div><h3 style="color:#fff;margin:4px 0 14px">Capaian Agribisnis Terkini</h3>
-    <div class="stg">${cap.map(c => `<div class="stc">${ico(c[0], 'stic')}<div class="stn tnum">${num(c[1])}</div><div class="stl">${c[2]}</div></div>`).join('')}</div></div>`;
+  const mode = String((p.daftar_peserta_publik || 'SAMAR')).toUpperCase(), bukaPeserta = mode !== 'MATI';
+  const capaian = `<section class="sec" id="capaian" style="padding-top:0"><div class="wrap"><div class="card pad stats"><div class="eyebrow" style="color:#7dd3fc">Transparansi data terbuka</div><h3 style="color:#fff;margin:4px 0 14px;font-size:20px">Capaian Agribisnis Terkini</h3>
+    <div class="stg">${cap.map((c, i) => `<div class="stc ${i === 3 && bukaPeserta ? 'klik' : ''}" ${i === 3 && bukaPeserta ? 'role="button" tabindex="0" onclick="pesertaToggle(true)" onkeydown="if(event.key===\'Enter\')pesertaToggle(true)"' : ''}>${ico(c[0], 'stic')}<div class="stn tnum">${num(c[1])}</div><div class="stl">${c[2]}${i === 3 && bukaPeserta ? ' · <u>lihat rincian</u>' : ''}</div></div>`).join('')}</div>
+    ${bukaPeserta ? `<button type="button" class="pp-btn" id="ppBtn" aria-expanded="false" onclick="pesertaToggle()"><span>Lihat Rincian Daftar Calon Peserta</span>${ico('chev')}</button>
+    <div class="pp-wrap" id="ppWrap"><div><div class="pp"><div class="pp-h"><div><b>Rincian Daftar Calon Peserta</b><div class="sm mut" id="ppInfo">Memuat data…</div></div><div class="sinput pp-s"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">${ICO.search}</svg><input type="search" id="ppQ" placeholder="Cari nama, alamat, atau no. pendaftaran…" aria-label="Cari calon peserta" oninput="pesertaCari(this.value)"></div></div>
+    <div class="tblwrap"><div id="ppT"></div></div><div class="pp-f" id="ppF"></div></div></div></div>` : ''}</div></div></section>`;
   const tata = `<div class="card pad"><div class="eyebrow">Tata tertib &</div><h3 style="margin:4px 0 8px">Ketentuan Peserta</h3>
     <div class="acc" id="tataAcc">${tt.map((t, i) => `<div class="acc-i ${i >= 4 ? 'extra hide' : ''}"><button type="button" class="acc-h" aria-expanded="false" onclick="accToggle(this)"><span class="acc-ic">${ico(ikonTata(t, i))}</span><span class="acc-t">${esc(t.judul_poin)}</span>${ico('chev', 'acc-chev')}</button><div class="acc-b"><div><p>${esc(t.isi_aturan)}</p></div></div></div>`).join('') || '<p class="sm mut">Belum ada tata tertib.</p>'}</div>
     ${tt.length ? '<button type="button" class="acc-all" id="tataBtn" onclick="tataSemua()">Lihat Semua Tata Tertib</button>' : ''}</div>`;
@@ -248,7 +252,7 @@ function bagianBawah(b) {
     <aside class="card pad stat" style="align-self:start"><span class="stat-ic">${ico('search')}</span><div class="eyebrow">Layanan mandiri</div><h3 style="margin:4px 0 12px;max-width:85%">Lacak Status Pendaftaran Lelang</h3>
     <div class="sinput">${ico('search')}<input id="qMini" aria-label="Token atau email pendaftaran" placeholder="LLG-2026-08492 atau email" onkeydown="if(event.key==='Enter')cekMini()"></div>
     <button type="button" class="btn btn-s sbtn" onclick="cekMini()">Cek Status</button></aside></div></section>`;
-  return `<section class="sec" style="padding-top:0"><div class="wrap grid g3">${tim}${capaian}${tata}</div></section>${berita}${galeriSection(b)}`;
+  return `<section class="sec" style="padding-top:0"><div class="wrap grid g2">${tim}${tata}</div></section>${capaian}${berita}${galeriSection(b)}`;
 }
 
 function kartuBerita(n, besar) {
@@ -348,4 +352,34 @@ function glKe(li, k) {
 function glBuka(i) {
   const g = (S.boot.galeri || [])[i]; if (!g) return;
   modal(`<div class="mh"><span class="sm mut">${esc(g.judul || 'Galeri kegiatan lelang')}</span><button class="iconbtn" onclick="tutupModal()" aria-label="Tutup">✕</button></div><img src="${thumb(g.gambar_id, 1800)}" alt="${esc(g.judul || '')}" style="width:100%;max-height:78vh;object-fit:contain;border-radius:10px;background:#000">`, true);
+}
+
+
+// ---------- Rincian daftar calon peserta (tabel: NO | NAMA | ALAMAT | NO. PENDAFTARAN | KET) ----------
+const PP_HAL = 10;
+function pesertaToggle(paksaBuka) {
+  const wrap = $('#ppWrap'), btn = $('#ppBtn'); if (!wrap) return;
+  const buka = paksaBuka === true ? true : !wrap.classList.contains('open');
+  wrap.classList.toggle('open', buka); if (btn) { btn.setAttribute('aria-expanded', buka); btn.firstElementChild.textContent = buka ? 'Sembunyikan Rincian Daftar Calon Peserta' : 'Lihat Rincian Daftar Calon Peserta'; }
+  if (buka) { if (!S.pp || !S.pp.rows) muatPesertaPublik(); else isiPesertaPublik(); if (paksaBuka === true && wrap.scrollIntoView) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120); }
+}
+async function muatPesertaPublik() {
+  S.pp = S.pp || { rows: null, q: '', hal: 1 };
+  H('#ppT', '<div class="skel" style="height:160px;margin:12px"></div>');
+  try {
+    const j = await api('daftarPesertaPublik');
+    if (!j.success) return H('#ppT', `<div class="note bad" style="margin:12px">${esc(j.message)}</div>`);
+    S.pp.rows = j.data.rows; S.pp.mode = j.data.mode; S.pp.hal = 1; isiPesertaPublik();
+  } catch (e) { H('#ppT', `<div class="note bad" style="margin:12px">${esc(e.message)}</div>`); }
+}
+function pesertaCari(v) { if (!S.pp) return; S.pp.q = String(v || '').toLowerCase().trim(); S.pp.hal = 1; isiPesertaPublik(); }
+function pesertaHal(d) { S.pp.hal += d; isiPesertaPublik(); }
+function isiPesertaPublik() {
+  const P = S.pp; if (!P || !P.rows) return;
+  const rows = P.q ? P.rows.filter(r => (r.nama + ' ' + r.alamat + ' ' + r.token + ' ' + r.ket).toLowerCase().indexOf(P.q) >= 0) : P.rows;
+  const m = Math.max(1, Math.ceil(rows.length / PP_HAL)); P.hal = Math.min(Math.max(1, P.hal), m);
+  const tampil = rows.slice((P.hal - 1) * PP_HAL, P.hal * PP_HAL), nada = { ok: 'b-ok', wait: 'b-wait', bad: 'b-bad', info: 'b-info' };
+  H('#ppInfo', `${num(P.rows.length)} calon peserta terdaftar${P.mode === 'SAMAR' ? ' · nama, alamat, dan nomor pendaftaran ditampilkan sebagian untuk menjaga privasi' : ''}`);
+  H('#ppT', `<table class="t pp-t"><thead><tr><th style="width:56px">No</th><th>Nama</th><th>Alamat</th><th>No. Pendaftaran</th><th>Ket</th></tr></thead><tbody>${tampil.map(r => `<tr><td class="tnum">${r.no}</td><td><b>${esc(r.nama)}</b></td><td class="mut">${esc(r.alamat)}</td><td><code class="tnum">${esc(r.token)}</code></td><td><span class="badge ${nada[r.nada] || 'b-info'}">${esc(r.ket)}</span></td></tr>`).join('') || `<tr><td colspan="5" class="mut" style="text-align:center;padding:24px">${P.rows.length ? 'Tidak ada hasil yang cocok.' : 'Belum ada calon peserta terdaftar.'}</td></tr>`}</tbody></table>`);
+  H('#ppF', `<span class="sm mut">Menampilkan ${rows.length ? (P.hal - 1) * PP_HAL + 1 : 0}–${Math.min(P.hal * PP_HAL, rows.length)} dari ${num(rows.length)}</span><div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn btn-g sm" ${P.hal <= 1 ? 'disabled' : ''} onclick="pesertaHal(-1)">Sebelumnya</button><span class="sm"><b>${P.hal}</b> / ${m}</span><button type="button" class="btn btn-g sm" ${P.hal >= m ? 'disabled' : ''} onclick="pesertaHal(1)">Berikutnya</button></div>`);
 }

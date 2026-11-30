@@ -48,6 +48,7 @@ async function apiRaw(action, data, extra) {
   try {
     const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
     const j = await r.json();
+    if (j && j.v) { S.beV = j.v; if (typeof perbaruiBannerVersi === 'function') perbaruiBannerVersi(); }
     if (j.code === 'SESI') { keluar(true); throw new Error(j.message); }
     return j;
   } catch (e) { throw new Error(e.name === 'AbortError' ? 'Server terlalu lama merespons. Coba lagi.' : (e.message || 'Koneksi gagal')); }
@@ -82,8 +83,10 @@ async function muatBoot(paksa) {
 }
 
 // ---------- Widget Statistik Pengunjung (footer) ----------
+const FE_VERSI = '1.7.0', BE_MIN = '1.7.0';
+const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
 function statPubHTML() {
-  const d = S.statPub, v = k => d ? num(d[k]) : '…';
+  const d = S.statPub, v = k => d ? num(d[k]) : (S.statPubGagal ? '—' : '…');
   return `<div class="sp" title="Dihitung sebagai pengunjung unik per hari"><div class="sp-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M11 20V5M17 20v-5"/></svg><span>Statistik Pengunjung</span></div>
     <div class="sp-b"><div class="sp-r"><span>Hari ini</span><b class="tnum">: ${v('hariIni')}</b></div><div class="sp-r"><span>Kemarin</span><b class="tnum">: ${v('kemarin')}</b></div><div class="sp-r"><span>Total Pengunjung</span><b class="tnum">: ${v('total')}</b></div></div></div>`;
 }
@@ -97,8 +100,14 @@ async function muatStatPublik() {
   S.statPubTs = Date.now();
   try {
     const j = await apiRaw('statistikPublik', {}, { noSession: true });
-    if (j.success) { S.statPub = j.data; ls.set('lp_statpub', JSON.stringify(j.data)); H('#statPub', statPubHTML()); } else S.statPubTs = 0;
-  } catch (e) { S.statPubTs = 0; }
+    if (j.success) { S.statPub = j.data; S.statPubGagal = ''; S.statPubCoba = 0; ls.set('lp_statpub', JSON.stringify(j.data)); H('#statPub', statPubHTML()); } else gagalStatPublik(j.message);
+  } catch (e) { gagalStatPublik(e.message); }
+}
+function gagalStatPublik(pesan) {
+  S.statPubTs = 0; S.statPubGagal = pesan || 'gagal'; H('#statPub', statPubHTML());
+  if (window.console) console.warn('[LelangPro] Widget statistik gagal dimuat:', pesan);
+  S.statPubCoba = (S.statPubCoba || 0) + 1;                                  // coba lagi 3x: 15 dtk, 45 dtk, 2 mnt
+  if (S.statPubCoba <= 3) setTimeout(muatStatPublik, [15000, 45000, 120000][S.statPubCoba - 1]);
 }
 
 function isiChrome() {

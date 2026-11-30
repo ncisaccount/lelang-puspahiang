@@ -35,11 +35,11 @@ function renderBeranda() {
   const b = S.boot, h = b.hero || {}, st = b.statistik || {}, p = b.pengaturan || {}, pr = b.profil || {};
   const wil = b.wilayah || [], lots = b.katalog || [];
   $n('#view').innerHTML = `
-  <section class="hero"><div class="wrap">
+  <section class="hero" id="hero"><div class="hero-bg" id="heroBg" aria-hidden="true">${(b.banner || []).map((x, i) => `<div class="hs" data-i="${i}" data-src="${esc(thumb(x.gambar_id, 1920))}" data-cap="${esc(x.judul || '')}"></div>`).join('')}</div><div class="hero-ov"></div><div class="wrap hero-in">
     <span class="tag">📣 ${esc(p.musim || 'Musim Panen')} · ${esc(p.sk_panitia || '')}</span>
     <h1>${esc(h.judul || 'Portal Resmi Lelang Kebun Manggis')}</h1><p>${esc(h.subjudul || '')}</p>
     <div class="acts"><button class="btn btn-p" onclick="go('/','katalog')">${esc(h.cta_label || 'Lihat Katalog Lot')}</button><button class="btn btn-g" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)" onclick="go('/status')">Cek Status Peserta</button></div>
-  </div></section>
+  </div><div class="hero-cap" id="heroCap"></div><div class="hero-ctl" id="heroCtl"></div></section>
   <div class="wrap"><div class="search">
     <div class="field"><label>Wilayah Blok</label><select onchange="setFilter('wil',this.value)"><option value="">Semua Blok Kebun</option>${wil.map(w => `<option>${esc(w.desa)}</option>`).join('')}</select></div>
     <div class="field"><label>Status Lot</label><select onchange="setFilter('status',this.value)"><option value="">Semua Status</option><option>Tersedia</option><option>Proses Penetapan</option><option>Terlelang</option></select></div>
@@ -65,7 +65,7 @@ function renderBeranda() {
     <div class="steps">${(b.jadwal || []).map((j, i) => `<div class="step ${new Date() >= new Date(j.tanggal_mulai) && new Date() <= new Date(j.tanggal_selesai + 'T23:59:59') ? 'on' : ''}"><div class="no">${i + 1}</div><b>${esc(j.tahapan)}</b><div class="sm mut">${tgl(j.tanggal_mulai)} – ${tgl(j.tanggal_selesai)}</div><div class="sm mut">${esc(j.lokasi_keterangan)}</div></div>`).join('')}</div></div></section>
 
   ${bagianBawah(b)}`;
-  isiKatalog(); hitungKalkulator(); initGaleri();
+  isiKatalog(); hitungKalkulator(); initGaleri(); initHero();
 }
 function cekMini() { S.qStatus = $('#qMini').value; go('/status'); }
 
@@ -382,4 +382,46 @@ function isiPesertaPublik() {
   H('#ppInfo', `${num(P.rows.length)} calon peserta terdaftar${P.mode === 'SAMAR' ? ' · nama, alamat, dan nomor pendaftaran ditampilkan sebagian untuk menjaga privasi' : ''}`);
   H('#ppT', `<table class="t pp-t"><thead><tr><th style="width:56px">No</th><th>Nama</th><th>Alamat</th><th>No. Pendaftaran</th><th>Ket</th></tr></thead><tbody>${tampil.map(r => `<tr><td class="tnum">${r.no}</td><td><b>${esc(r.nama)}</b></td><td class="mut">${esc(r.alamat)}</td><td><code class="tnum">${esc(r.token)}</code></td><td><span class="badge ${nada[r.nada] || 'b-info'}">${esc(r.ket)}</span></td></tr>`).join('') || `<tr><td colspan="5" class="mut" style="text-align:center;padding:24px">${P.rows.length ? 'Tidak ada hasil yang cocok.' : 'Belum ada calon peserta terdaftar.'}</td></tr>`}</tbody></table>`);
   H('#ppF', `<span class="sm mut">Menampilkan ${rows.length ? (P.hal - 1) * PP_HAL + 1 : 0}–${Math.min(P.hal * PP_HAL, rows.length)} dari ${num(rows.length)}</span><div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn btn-g sm" ${P.hal <= 1 ? 'disabled' : ''} onclick="pesertaHal(-1)">Sebelumnya</button><span class="sm"><b>${P.hal}</b> / ${m}</span><button type="button" class="btn btn-g sm" ${P.hal >= m ? 'disabled' : ''} onclick="pesertaHal(1)">Berikutnya</button></div>`);
+}
+
+
+// ---------- Hero: gambar latar dari Banner Hero (slider bila > 1 aktif; fallback biru tua) ----------
+function initHero() {
+  const hero = $('#hero'), bg = $('#heroBg'); if (!hero || !bg) return;
+  const slides = $$('.hs', bg); if (!slides.length) return;
+  const detik = Math.min(30, Math.max(3, Number((S.boot.pengaturan || {}).banner_detik) || 6));
+  const kurang = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pending = slides.length, mulaiTampil = false, daftar = [], cur = 0, timer = null, jeda = false;
+  const cap = $('#heroCap'), ctl = $('#heroCtl');
+  function tampil(i) {
+    if (!daftar.length) return; cur = (i + daftar.length) % daftar.length;
+    daftar.forEach((s, k) => s.classList.toggle('on', k === cur));
+    if (cap) cap.textContent = daftar[cur].dataset.cap || '';
+    if (ctl) $$('button', ctl).forEach((d, k) => d.classList.toggle('on', k === cur));
+  }
+  function selesaiSatu() {
+    pending--;
+    const siap = slides.filter(s => s.isConnected && s.classList.contains('ok'));
+    if (!mulaiTampil && siap.length) { mulaiTampil = true; hero.classList.add('has-img'); daftar = siap; tampil(0); }
+    if (pending > 0) return;
+    if (!siap.length) { hero.classList.remove('has-img'); bg.remove(); return; }             // semua gagal → biru tua solid
+    daftar = siap.sort((a, b) => a.dataset.i - b.dataset.i); tampil(0);
+    if (daftar.length > 1) {
+      if (ctl) ctl.innerHTML = daftar.map((_, k) => `<button type="button" aria-label="Banner ${k + 1}" class="${k === 0 ? 'on' : ''}"></button>`).join('');
+      if (ctl) $$('button', ctl).forEach((d, k) => d.addEventListener('click', () => { tampil(k); mulaiLagi(); }));
+      hero.addEventListener('pointerenter', () => { jeda = true; }); hero.addEventListener('pointerleave', () => { jeda = false; });
+      if (!kurang) mulaiLagi();
+    }
+  }
+  function mulaiLagi() {
+    clearInterval(timer);
+    if (kurang) return;
+    timer = setInterval(() => { if (!hero.isConnected) return clearInterval(timer); if (!jeda && document.visibilityState === 'visible') tampil(cur + 1); }, detik * 1000);
+  }
+  slides.forEach(sl => {
+    const im = new Image();
+    im.onload = () => { sl.style.backgroundImage = `url("${sl.dataset.src}")`; sl.classList.add('ok'); selesaiSatu(); };
+    im.onerror = () => { sl.remove(); selesaiSatu(); };
+    im.src = sl.dataset.src;
+  });
 }
